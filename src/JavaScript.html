@@ -794,7 +794,7 @@
     if (page === 'review') {
       dsbSaring();
     }
-    if ($('#ssg-fb')) ssgSaring();
+    if ($('#ssg-fb')) { ssgHitungSemua(true); ssgSaring(); }
     if ($('#form-tim-kelompok')) tkkSinkron();
     if ($('#is-data')) isMuat();
     if ($('.mvk-t')) mvkSiap();
@@ -987,7 +987,7 @@
     var rk = function (k, t) { var x = $('.ia-pn[data-pn="' + k + '"] .ia-rk', f); if (x) x.textContent = t; };
     rk('id', [val('nama'), val('bidang')].filter(Boolean).join(' · '));
     rk('tg', val('satuan') + (val('target') ? ' · ' + (val('arah') === 'Turun' ? '≤ ' : '≥ ') + val('target') : ''));
-    rk('tp', (val('tingkat') === 'provinsi' ? 'Tingkat provinsi' : 'Per kabupaten') + (val('grup') ? ' · ' + val('grup') : '') + (val('aktif') === 'false' ? ' · nonaktif' : ''));
+    rk('tp', (val('tingkat') === 'provinsi' ? 'Provinsi saja' : val('tingkat') === 'campur' ? 'Kabupaten + provinsi' : 'Per kabupaten') + (val('grup') ? ' · ' + val('grup') : '') + (val('aktif') === 'false' ? ' · nonaktif' : ''));
     if (!E.akumulasi) return;
     var tb = iaTebak(val('nama'), val('satuan'));
     if (tb && !f._iaManual) E.akumulasi.value = tb[0];
@@ -2365,6 +2365,7 @@
     ssgCek(inp);
     if (inp.getAttribute('data-f') === 's') { var r = ssgKotak(inp.closest('tr').getAttribute('data-ind'), inp.getAttribute('data-kab'), 'r'); if (r) ssgCek(r); }
     ssgWarna(inp.closest('tr'));
+    ssgHitung(inp.closest('tr')); ssgProgNanti();
   }
   /** Warna ubin satu baris (sama dengan server): persentase = realisasi ÷ sasaran; jumlah/angka dibanding nilai tertinggi; negatif dibalik. */
   function ssgWarna(tr) {
@@ -2381,6 +2382,62 @@
       x.u.className = x.u.className.replace(/\bu-?\d\b/g, '').trim() + ' u' + k;
     });
   }
+  /** Desain Tabel rapi: capaian kecil per kotak, kolom Terisi, dan Provinsi = akumulasi kabupaten terisi (rumus sama dengan hitungKab_).
+   *  Indikator isian bulanan dan tingkat provinsi tidak dihitung ulang di sini (angka provinsinya dari server). */
+  function ssgHitung(tr, awal) {
+    if (!tr || !tr.hasAttribute('data-ind')) return;
+    var dua = tr.hasAttribute('data-dua'), akum = tr.getAttribute('data-akum') || 'persentase', kali = Number(tr.getAttribute('data-kali')) || 1;
+    var tgt = Number(tr.getAttribute('data-tgt')) || 0, neg = tr.hasAttribute('data-neg'), sat = tr.getAttribute('data-sat') || '';
+    var bulat = function (s, r) { var f = akum === 'rata' ? 100 : 10; return Math.round(r / s * kali * f) / f; };
+    var nada = function (p) { if (p === null || !tgt) return ''; var sk = neg ? (p <= tgt ? 100 : tgt / p * 100) : p / tgt * 100; return sk >= 100 ? 'ok' : sk >= 85 ? 'mid' : 'lo'; };
+    var ub = $$('.ssg-ub[data-kab]', tr), n = 0, nIsi = 0, nKab = 0, S = 0, R = 0, provM = tr.hasAttribute('data-provman');
+    ub.forEach(function (u) {
+      var se = $('[data-f=s]', u), re = $('[data-f=r]', u), s = se ? angkaKab(se.value) : null, r = re ? angkaKab(re.value) : null;
+      var okS = s !== null && !isNaN(s), okR = r !== null && !isNaN(r), isi = dua ? okS && okR : okR, kabU = !(provM && u.getAttribute('data-kab') === 'Provinsi');
+      if (isi) nIsi++;
+      if (kabU) nKab++;
+      if (isi && kabU) { n++; R += r; if (dua) S += s; }   // Provinsi yang diketik langsung tidak ikut direkap
+      var cap = $('.ssg-cap', u); if (!cap) return;
+      var p = isi && dua && s > 0 ? bulat(s, r) : null, nd = nada(p);
+      cap.className = 'ssg-cap' + (nd === 'lo' ? ' lo' : '');
+      cap.innerHTML = p === null ? '' : (nd ? '<i class="ssg-dot ' + nd + '"></i>' : '') + fmtNum(p) + (sat === '%' ? '%' : '');
+      if (p !== null && sat !== '%' && sat.trim()) cap.title = fmtNum(p) + sat;
+    });
+    var K = ub.length, ter = $('.ssg-ter', tr);
+    if (ter) { ter.textContent = nIsi + '/' + K; ter.classList.toggle('penuh', K > 0 && nIsi === K); }
+    tr.setAttribute('data-terisi', nIsi + '/' + K); tr.classList.toggle('ssg-penuh', K > 0 && nIsi === K);
+    var rk = $('.ssg-rekap', tr);
+    if (rk) {   // Kabupaten + provinsi: rekap kabupaten hanya sebagai pembanding angka provinsi yang diketik
+      var jm = akum === 'jumlah' || akum === 'stok', pr = !n ? null : dua ? (S > 0 ? bulat(S, R) : null) : jm ? R : Math.round(R / n * 100) / 100;
+      rk.textContent = 'rekap kab: ' + (pr === null ? '—' : fmtNum(pr) + (sat === '%' ? '%' : '')) + (nKab ? ' (' + n + '/' + nKab + ')' : '');
+      rk.classList.toggle('kosong', pr === null);
+    }
+    var pv = $('.ssg-ub.pv', tr);
+    if (!pv || tr.hasAttribute('data-isibln') || tr.hasAttribute('data-prov1')) return;
+    // angka besar + satuan pendek (%); satuan panjang (mis. per 1.000 penduduk) dan keterangan di baris kecil agar tidak keluar kolom
+    var jml = akum === 'jumlah' || akum === 'stok', p, baris = [], satP = sat === '%' ? '%' : '', satL = sat !== '%' ? sat.trim() : '';
+    if (dua) p = n && S > 0 ? bulat(S, R) : null; else p = !n ? null : jml ? R : Math.round(R / n * 100) / 100;
+    if (!n) baris.push('belum ada isian');
+    else {
+      if (satL) baris.push(esc(satL));
+      if (dua) { baris.push(fmtNum(R) + ' ÷ ' + fmtNum(S)); baris.push(n + ' dari ' + K + ' kab'); }
+      else baris.push((jml ? 'jumlah' : 'rata-rata') + ' · ' + n + '/' + K + ' kab');
+    }
+    var nd = dua ? nada(p) : '', isiPv = '<b>' + (nd ? '<i class="ssg-dot ' + nd + '"></i>' : '') + (p === null ? '—' : fmtNum(p) + satP) + '</b>' + baris.map(function (x) { return '<small>' + x + '</small>'; }).join('');
+    pv.classList.toggle('kosong', !n);
+    if (pv.innerHTML === isiPv) return;
+    pv.innerHTML = isiPv; pv.className = pv.className.replace(/\bu-?\d\b/g, '').trim();
+    if (!awal) { pv.classList.remove('kilat'); void pv.offsetWidth; pv.classList.add('kilat'); clearTimeout(pv._kilat); pv._kilat = setTimeout(function () { pv.classList.remove('kilat'); }, 450); }
+  }
+  function ssgProg() {
+    var el = $('.ssg-prog'); if (!el) return;
+    var n = 0, m = 0;
+    $$('form.ssg-form tbody tr[data-ind]').forEach(function (tr) { var t = (tr.getAttribute('data-terisi') || '0/0').split('/'); n += Number(t[0]) || 0; m += Number(t[1]) || 0; });
+    $('b', el).style.width = (m ? n / m * 100 : 0) + '%'; $('span', el).textContent = fmtNum(n) + ' dari ' + fmtNum(m) + ' isian terisi';
+  }
+  var ssgProgT = 0;
+  function ssgProgNanti() { clearTimeout(ssgProgT); ssgProgT = setTimeout(ssgProg, 60); }
+  function ssgHitungSemua(awal) { $$('form.ssg-form tbody tr[data-ind]').forEach(function (tr) { ssgHitung(tr, awal); }); ssgProg(); }
   function ssgStatus() {
     var f = $('form.ssg-form'); if (!f) return;
     var n = $$('.ssg-in.chg', f).length, b = $$('.ssg-in.bad', f).length, w = $$('.ssg-in.warn.chg', f).length, st = $('.ssg-st', f);
@@ -2390,7 +2447,7 @@
   }
   function ssgBatal() {
     $$('form.ssg-form .ssg-in').forEach(function (i) { i.value = i.getAttribute('data-o'); i.classList.remove('chg', 'bad'); if (i.hasAttribute('data-t')) i.title = i.getAttribute('data-t'); });
-    ssgStatus();
+    ssgHitungSemua(true); ssgStatus();
   }
   function ssgPindah(inp, arah) {
     // pindah ke kotak kabupaten & jenis yang sama di baris atas/bawah; lewati kotak yang tidak bisa diisi
@@ -2432,15 +2489,15 @@
     var q = ($('#ssg-q').value || '').trim().toLowerCase(), b = fb.value;
     $$('option[data-bid]', ft).forEach(function (o) { o.hidden = o.disabled = !!b && o.getAttribute('data-bid') !== b; });
     if (ft.selectedOptions[0] && ft.selectedOptions[0].disabled) ft.value = '';
-    var t = ft.value, n = 0, tot = 0, g = null, gAda = false;
+    var t = ft.value, n = 0, tot = 0, g = null, gAda = false, kos = !!($('#ssg-fk') && $('#ssg-fk').checked);
     $$('form.ssg-form tbody tr[data-prog]').forEach(function (tr) {
       if (tr.classList.contains('ssg-g')) { if (g) g.hidden = !gAda; g = tr; gAda = false; return; }
       tot++;
-      var ok = (!q || (tr.getAttribute('data-q') || '').indexOf(q) >= 0) && (!b || tr.getAttribute('data-bid') === b) && (!t || tr.getAttribute('data-tim') === t);
+      var ok = (!q || (tr.getAttribute('data-q') || '').indexOf(q) >= 0) && (!b || tr.getAttribute('data-bid') === b) && (!t || tr.getAttribute('data-tim') === t) && (!kos || !tr.classList.contains('ssg-penuh'));
       tr.hidden = !ok; if (ok) { n++; gAda = true; }
     });
     if (g) g.hidden = !gAda;
-    var aktif = !!(q || b || t), nf = $('.ssg-nf');
+    var aktif = !!(q || b || t || kos), nf = $('.ssg-nf');
     if (nf) { nf.hidden = !aktif; nf.textContent = n ? n + ' dari ' + tot + ' indikator ditampilkan' : 'Tidak ada indikator yang cocok'; }
     show($('.ssg-reset'), aktif);
   }
@@ -2690,7 +2747,7 @@
         break;
       case 'ssg-batal': ssgBatal(); break;
       case 'dsb-buka': dsbBuka(el); break;
-      case 'ssg-reset': $('#ssg-q').value = ''; $('#ssg-fb').value = ''; $('#ssg-ft').value = ''; ssgSaring(); break;
+      case 'ssg-reset': $('#ssg-q').value = ''; $('#ssg-fb').value = ''; $('#ssg-ft').value = ''; if ($('#ssg-fk')) $('#ssg-fk').checked = false; ssgSaring(); break;
       case 'ssg-catatan': ssgCatatan(el); break;
       case 'ssg-tambah': ssgTambah(); break;
       case 'ssg-unduh': ssgUnduh(); break;
@@ -3158,7 +3215,7 @@
   });
   document.addEventListener('input', function (ev) {
     if (ev.target && ev.target.classList && ev.target.classList.contains('dsb-cari')) { dsbSaring(); return; }
-    if (ev.target && ev.target.id === 'ssg-q') { ssgSaring(); return; }
+    if (ev.target && (ev.target.id === 'ssg-q' || ev.target.id === 'ssg-fk')) { ssgSaring(); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains('is-tg')) { isCatat(ev.target); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains('is-cari')) { isGambar(); var c = $('.is-cari'); if (c) { c.focus(); } return; }
     if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-ia-u')) { var iu = IA.rows[+ev.target.getAttribute('data-ia-u')]; iu.username = ev.target.value.trim().toLowerCase(); if (iu.status === 'e' && /Username/.test(iu.pesan)) iu.pilih = true; var cb = $('[data-ia-pilih="' + ev.target.getAttribute('data-ia-u') + '"]'); if (cb) { cb.disabled = false; cb.checked = iu.pilih; } iaSinkron(); return; }

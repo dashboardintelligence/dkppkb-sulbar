@@ -1910,4 +1910,56 @@ html #view-login.login-wrap{background:linear-gradient(180deg,#09606d 0.0%,#095f
 .db-mv-r li b{color:var(--tx);font-variant-numeric:tabular-nums;font-weight:600}
 @media (prefers-reduced-motion:reduce){.db-kl,.db-fo-b{transform:none!important;opacity:1!important}.db-gl{stroke-dashoffset:0!important}.db-td,.db-va{opacity:1!important}}
 @media (max-width:640px){.db-fo{grid-template-columns:minmax(0,1fr)}.db-mv-r ul{grid-template-columns:minmax(0,1fr)}}
+/* Isi Data desain "Tabel rapi": kotak polos, capaian sebagai titik kecil, kolom Terisi, Provinsi akumulasi langsung */
+.ssg-rapi{--rp:#0a7f8c;--rp-l:#e1f2f4;--rp-in:#fff}
+:root[data-theme="dark"] .ssg-rapi{--rp:#4cc3cf;--rp-l:#163a40;--rp-in:#141d24}
+.ssg-rapi .ssg{border-spacing:4px 0}
+.ssg-rapi .ssg td{padding:6px 0;border-bottom:1px solid var(--rail)}
+.ssg-rapi .ssg tbody th.ssg-fz{border-bottom:1px solid var(--rail)}
+.ssg-rapi .ssg-ub{width:84px;min-height:0;padding:0;gap:3px;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:0;background:transparent!important;color:var(--tx)!important;box-shadow:none!important}
+.ssg-rapi .ssg-ub::after,.ssg-rapi .ssg-ub::before{display:none}
+.ssg-rapi .ssg-ub .ssg-in{height:30px;padding:0 8px;border:1px solid var(--mute2);border-radius:8px;background:var(--rp-in);text-align:right;color:var(--tx);font-size:13px;font-weight:600;line-height:28px;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.ssg-rapi .ssg-ub .ssg-r{order:1}.ssg-rapi .ssg-ub .ssg-s{order:2}.ssg-rapi .ssg-ub .ssg-cap{order:3}
+.ssg-rapi .ssg-ub .ssg-s{height:24px;line-height:22px;font-size:11.5px;font-weight:500;color:var(--tx2);opacity:1}
+.ssg-rapi .ssg-ub .ssg-in::placeholder{color:var(--mute);opacity:.45;font-weight:400}
+.ssg-rapi .ssg-ub .ssg-in:hover{border-color:var(--rp);background:var(--rp-in)}
+.ssg-rapi .ssg-ub .ssg-in:focus{border-color:var(--rp);box-shadow:0 0 0 3px color-mix(in srgb,var(--rp) 22%,transparent);background:var(--rp-in)}
+.ssg-rapi .ssg-ub .ssg-in.chg{background:color-mix(in srgb,var(--rp) 10%,var(--rp-in))}
+.ssg-rapi .ssg-ub .ssg-in.warn{background:#fff7d6;border-color:#e3b341}
+:root[data-theme="dark"] .ssg-rapi .ssg-ub .ssg-in.warn{background:rgba(227,179,65,.18);border-color:#c9a648}
+.ssg-rapi .ssg-ub .ssg-in.bad{border-color:var(--crit);box-shadow:0 0 0 1px var(--crit)}
+.ssg-rapi .ssg-ub .ssg-in:disabled{border-style:dashed;background:transparent}
+.ssg-cap{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:15px;font-size:11px;line-height:15px;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ssg-cap.lo{color:var(--o-d);font-weight:600}
+.ssg-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute2);flex:none}
+.ssg-dot.ok{background:var(--rp,#0a7f8c)}.ssg-dot.mid{background:color-mix(in srgb,var(--rp,#0a7f8c) 45%,var(--mute2))}.ssg-dot.lo{background:var(--o)}
+.ssg-rapi .ssg th.ssg-pv{color:var(--rp)}
+.ssg-rapi td.ssg-pv{padding-left:6px;border-left:1px dashed var(--mute2)}
+.ssg-rapi .ssg-ub.pv{width:122px;min-height:44px;padding:5px 7px;gap:1px;align-items:flex-end;justify-content:center;border-radius:8px;background:var(--rp-l)!important;cursor:default;transition:background-color .3s}
+.ssg-rapi .ssg-ub.pv{overflow:hidden}
+.ssg-rapi .ssg-ub.pv b{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 5px;max-width:100%;font-size:13.5px;line-height:19px;text-align:right;overflow-wrap:anywhere}
+.ssg-rapi .ssg-ub.pv small{display:block;max-width:100%;font-size:10.5px;line-height:13px;color:var(--tx2);opacity:1;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.ssg-rapi .ssg-ub.pv.kosong b,.ssg-rapi .ssg-ub.pv.kosong small{opacity:.45}
+.ssg-rapi .ssg-ub.pv.kilat{background:color-mix(in srgb,var(--rp) 28%,var(--rp-l))!important}
+.ssg-rapi td.ssg-pv>.ssg-ub:not(.pv){width:122px}
+.ssg-rapi .ssg .ssg-fz{min-width:190px}
+.ssg-rapi .ssg th.c{min-width:84px}
+.ssg-rapi .ssg-ter{min-width:44px;text-align:center;font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ssg-rapi .ssg-ter.penuh{color:var(--rp);font-weight:600}
+.ssg-fk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--tx2);cursor:pointer;white-space:nowrap}
+.ssg-fk input{accent-color:#0a7f8c;width:15px;height:15px;margin:0}
+.ssg-prog{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2);white-space:nowrap}
+.ssg-prog i{display:block;width:110px;height:6px;border-radius:9px;background:var(--rail);overflow:hidden}
+.ssg-prog i b{display:block;height:100%;width:0;border-radius:9px;background:#0a7f8c;transition:width .35s}
+:root[data-theme="dark"] .ssg-prog i b{background:#4cc3cf}
+:root[data-theme="dark"] .ssg-fk input{accent-color:#4cc3cf}
+.ssg-leg .ssg-dot{margin-right:4px}
+@media (max-width:760px){.ssg-rapi .ssg-ub{width:78px}.ssg-rapi .ssg th.c{min-width:78px}.ssg-rapi .ssg-ub.pv,.ssg-rapi td.ssg-pv>.ssg-ub:not(.pv){width:112px}.ssg-rapi .ssg .ssg-fz{min-width:160px}}
+@media (prefers-reduced-motion:reduce){.ssg-rapi .ssg-ub.pv,.ssg-prog i b{transition:none}}
+/* Kabupaten + provinsi diisi langsung: kotak Provinsi bisa diketik, rekap kabupaten hanya pembanding */
+.ssg-rapi td.ssg-pvm .ssg-ub{width:122px}
+.ssg-rapi td.ssg-pvm .ssg-ub .ssg-in{border-color:color-mix(in srgb,var(--rp) 45%,var(--mute2));background:color-mix(in srgb,var(--rp) 5%,var(--rp-in))}
+.ssg-rekap{display:block;width:122px;margin-top:2px;font-size:10.5px;line-height:13px;color:var(--tx2);text-align:right;white-space:normal;overflow-wrap:anywhere}
+.ssg-rekap.kosong{opacity:.45}
+.ia-dua+.ia-bantu{display:block;margin-top:5px;max-width:520px}
 </style>
