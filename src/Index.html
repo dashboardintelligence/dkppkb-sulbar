@@ -86,7 +86,7 @@
     </div>
 
     <section id="land-login" class="card login-card land-panel" aria-labelledby="land-login-h" hidden>
-      <div class="land-back"><button type="button" class="btn btn-ghost btn-sm" data-land="pilih"><span class="ic" aria-hidden="true">arrow_back</span>Kembali</button></div>
+      <button type="button" class="pop-tutup" data-land="pilih" aria-label="Tutup">&times;</button>
       <h2 id="land-login-h" class="h2 flat">Masuk</h2>
       <form id="form-login" novalidate>
         <div class="field"><label for="login-user">Nama pengguna</label>
@@ -100,7 +100,7 @@
     </section>
 
     <section id="land-minta" class="card login-card land-panel land-wide" aria-labelledby="land-minta-h" hidden>
-      <div class="land-back"><button type="button" class="btn btn-ghost btn-sm" data-land="pilih"><span class="ic" aria-hidden="true">arrow_back</span>Kembali</button></div>
+      <button type="button" class="pop-tutup" data-land="pilih" aria-label="Tutup">&times;</button>
       <div class="mt-tabs" role="tablist" aria-label="Layanan permintaan data">
         <button type="button" role="tab" class="mt-tab mt-ajukan" data-land="minta" aria-selected="true"><span class="ic" aria-hidden="true">upload_file</span><span><b>Ajukan permintaan</b><small>Isi formulir baru</small></span></button>
         <button type="button" role="tab" class="mt-tab mt-lacak" data-land="lacak" aria-selected="false"><span class="ic" aria-hidden="true">manage_search</span><span><b>Lacak status</b><small>Sudah punya nomor PD-…</small></span></button>
@@ -155,7 +155,7 @@
     </section>
 
     <section id="land-lacak" class="card login-card land-panel land-wide mt-panel-lacak" aria-labelledby="land-lacak-h" hidden>
-      <div class="land-back"><button type="button" class="btn btn-ghost btn-sm" data-land="pilih"><span class="ic" aria-hidden="true">arrow_back</span>Kembali</button></div>
+      <button type="button" class="pop-tutup" data-land="pilih" aria-label="Tutup">&times;</button>
       <div class="mt-tabs" role="tablist" aria-label="Layanan permintaan data">
         <button type="button" role="tab" class="mt-tab mt-ajukan" data-land="minta" aria-selected="false"><span class="ic" aria-hidden="true">upload_file</span><span><b>Ajukan permintaan</b><small>Isi formulir baru</small></span></button>
         <button type="button" role="tab" class="mt-tab mt-lacak" data-land="lacak" aria-selected="true"><span class="ic" aria-hidden="true">manage_search</span><span><b>Lacak status</b><small>Sudah punya nomor PD-…</small></span></button>
@@ -189,6 +189,7 @@
       <div class="a-foot-base"><span id="lp-foot-copy">© DKPPKB Provinsi Sulawesi Barat</span><span>Ornamen terinspirasi motif tenun Sekomandi, Kalumpang–Mamuju</span></div>
     </div>
   </footer>
+  <div class="pop-tirai" data-land="pilih" aria-hidden="true"></div><div class="pop-panah" aria-hidden="true"></div>
   </main>
 
   <!-- ================= APLIKASI ================= -->
