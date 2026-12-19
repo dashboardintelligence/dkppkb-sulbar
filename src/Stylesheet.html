@@ -286,7 +286,7 @@ button.kpi:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
 @keyframes shine{to{background-position:-200% 0}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media print{.sidebar,.topbar,.bottom-nav,.banner,.page-actions{display:none!important}.shell{margin:0}}
+@media print{#view-app .shell::before{display:none}.sidebar,.topbar,.bottom-nav,.banner,.page-actions{display:none!important}.shell{margin:0}}
 
 /* ---------- tampilan indikator: tab, target, periode ---------- */
 .seg{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px;margin-bottom:14px;scrollbar-width:none}
@@ -991,8 +991,7 @@ fieldset.field legend{font-size:12.5px;font-weight:600;padding:0;margin-bottom:4
 :root{--side:240px;--f-apple:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue','Segoe UI',system-ui,sans-serif}
 #view-app{--fh:var(--f-apple);--fb:var(--f-apple);font-family:var(--f-apple);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 #view-app .sidebar{display:flex;flex-direction:column;gap:1px;padding:14px 10px;overflow-y:auto;scrollbar-width:none;color:#fff;
-  background:linear-gradient(180deg,rgba(10,102,114,.9) 0%,rgba(7,80,87,.93) 60%,rgba(10,62,69,.95) 100%);
-  -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}
+  background:linear-gradient(180deg,rgba(10,102,114,.9) 0%,rgba(7,80,87,.93) 60%,rgba(10,62,69,.95) 100%);}
 #view-app .sidebar::-webkit-scrollbar{display:none}
 :root[data-theme="dark"] #view-app .sidebar{background:linear-gradient(180deg,rgba(9,96,109,.85),rgba(10,30,36,.95))}
 #view-app .sidebar .brand{gap:9px;padding:2px 8px 10px}
@@ -1025,8 +1024,8 @@ svg.ph{width:1em;height:1em;fill:currentColor;flex:none}
   #view-app .shell{margin-left:var(--side)}
   #view-app .topnav{display:none!important}
   #view-app .topbar-spacer{display:block;flex:1}
-  #view-app .topbar{background:rgba(245,245,247,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--bd)}
-  :root[data-theme="dark"] #view-app .topbar{background:rgba(28,28,30,.72)}
+  #view-app .topbar{background:#f6f7f9;border-bottom:.5px solid var(--bd)}
+  :root[data-theme="dark"] #view-app .topbar{background:#161e25}
 }
 /* ---------- Skala huruf bersama (semua halaman setelah login) ----------
  * Tujuh tingkat agar setiap menu terasa satu bahasa desain:
@@ -1083,10 +1082,10 @@ svg.ph{width:1em;height:1em;fill:currentColor;flex:none}
 :root[data-theme="dark"] #view-app .rpt .warn{color:#fb923c}
 :root[data-theme="dark"] #view-app .rpt .crit{color:#f87171}
 /* Pola garis lingkaran tipis di latar setiap halaman (kanan atas & kiri bawah), tetap di tempat saat digulir */
-#view-app .shell{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%230a7f8c' stroke-opacity='.09' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%230a7f8c' stroke-opacity='.09' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-attachment:fixed;
+#view-app .shell::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%230a7f8c' stroke-opacity='.09' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%230a7f8c' stroke-opacity='.09' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;
   background-position:right -200px top -220px,calc(var(--side) - 300px) calc(100% + 260px);background-size:720px 720px,620px 620px}
-:root[data-theme="dark"] #view-app .shell{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%23d2ecf2' stroke-opacity='.05' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%23d2ecf2' stroke-opacity='.05' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E")}
-@media(max-width:1023px){#view-app .shell{background-position:right -260px top -260px,left -320px bottom -320px;background-size:560px 560px,520px 520px}}
+:root[data-theme="dark"] #view-app .shell::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%23d2ecf2' stroke-opacity='.05' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720' viewBox='0 0 720 720'%3E%3Cg fill='none' stroke='%23d2ecf2' stroke-opacity='.05' stroke-width='.8'%3E%3Ccircle cx='360' cy='360' r='60'/%3E%3Ccircle cx='360' cy='360' r='96'/%3E%3Ccircle cx='360' cy='360' r='132'/%3E%3Ccircle cx='360' cy='360' r='168'/%3E%3Ccircle cx='360' cy='360' r='204'/%3E%3Ccircle cx='360' cy='360' r='240'/%3E%3Ccircle cx='360' cy='360' r='276'/%3E%3Ccircle cx='360' cy='360' r='312'/%3E%3Ccircle cx='360' cy='360' r='348'/%3E%3C/g%3E%3C/svg%3E")}
+@media(max-width:1023px){#view-app .shell::before{background-position:right -260px top -260px,left -320px bottom -320px;background-size:560px 560px,520px 520px}}
 /* Lembar isian gabungan: kotak perlu diperiksa (kuning), sasaran tidak dipakai, saringan program, templat */
 .ssg-in.warn{background:#fff7d6;border-color:#e3b341}
 :root[data-theme="dark"] .ssg-in.warn{background:rgba(227,179,65,.18);border-color:#c9a648}
@@ -1349,7 +1348,7 @@ html.profil-buka .profil-tirai{opacity:1;pointer-events:auto}
 .db-rk-p1 .db-rk-md{background:#c9971a;width:32px;height:32px;font-size:14px;box-shadow:0 0 0 4px rgba(201,151,26,.18)}
 .db-rk-p1::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);animation:dbRkKilau 3.2s ease-in-out infinite;pointer-events:none}
 .db-rk-crown{position:absolute;top:-2px;left:50%;width:34px;height:26px;transform:translateX(-50%);animation:dbRkAyun 2.6s ease-in-out infinite}
-@keyframes dbRkKilau{0%,55%{left:-60%}100%{left:130%}}
+@keyframes dbRkKilau{0%,55%{transform:translateX(0)}100%{transform:translateX(475%)}}
 @keyframes dbRkAyun{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.db-rk-p1::after,.db-rk-crown{animation:none}}
 :root[data-theme="dark"] .db-rk-p1::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent)}
@@ -2113,4 +2112,13 @@ table.rvt{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13p
 #view-login .login-card .pop-tutup:hover{background:var(--rail);color:var(--tx)}
 @media (max-width:640px){#view-login .lp-main .login-card.land-panel,#view-login .lp-main .login-card.land-panel.land-wide{right:12px!important;left:12px;width:auto}}
 @media (prefers-reduced-motion:reduce){#view-login .lp-main .login-card.pop-masuk,#view-login .lp-main .login-card.pop-keluar{animation:none}#view-login .pop-tirai,#view-login .pop-panah{transition:none}}
+/* menunggu data periode baru: isi lama tetap terlihat, redup, dan tidak bisa diklik */
+#app-container.hal-tunggu>*:not(.page-head):not(:has(.per-pick)){opacity:.45;pointer-events:none;transition:opacity .12s}
+#view-app button,#view-app [data-nav],#view-app select{touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){#app-container.hal-tunggu>*{transition:none}}
+/* Gulir ringan: latar berpola di lapisan sendiri, bilah tetap tanpa kaca buram */
+#view-app .shell::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0)}
+#view-app .topbar,#view-app .bottom-nav{-webkit-backdrop-filter:none;backdrop-filter:none}
+#view-app .bottom-nav{background:var(--card)}
+@media (max-width:1023px){#view-app .topbar{background:var(--card)}}
 </style>

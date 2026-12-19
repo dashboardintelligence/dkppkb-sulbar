@@ -193,7 +193,7 @@
   }
 
   /* ---------- versi data: halaman yang tabelnya tidak berubah tidak perlu diambil lagi dari server ---------- */
-  var PQ = [], PRUN = 0, PSEEN = {}, PNSEEN = 0, keepTimer = null, crawlTimer = null, pumpTimer = null, PTTL = 7200000, BATCH = 8;
+  var PQ = [], PRUN = 0, PSEEN = {}, PNSEEN = 0, keepTimer = null, crawlTimer = null, pumpTimer = null, PTTL = 7200000, BATCH = 4, JALUR = 2;
   var TV = {}, TV_WAKTU = 0, cekJalan = null, crawlAkhir = 0, BOOT_DEP = null;
   /** Halaman masih segar: versi semua tabel yang dibacanya sama dengan versi terbaru, dibuat hari ini, dan belum terlalu lama. */
   function entSegar(e) {
@@ -275,23 +275,38 @@
     PSEEN[key] = 1; PNSEEN++;
     var job = { page: page, params: params || {} };
     if (urgent) PQ.unshift(job); else PQ.push(job);
-    clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, 200);   // tunggu sebentar agar beberapa halaman ikut satu panggilan
+    clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, 60);   // tunggu sebentar agar beberapa halaman ikut satu panggilan
+  }
+  /** Urutan antrean: menu yang belum ada, lalu periode lain di halaman terbuka, terakhir halaman yang hanya perlu diperbarui. */
+  function antreanUrut() {
+    var nilai = function (j) { return PCACHE[pkey(j.page, j.params)] ? 2 : Object.keys(j.params).length ? 1 : 0; };
+    PQ = PQ.map(function (j, i) { return { j: j, n: nilai(j), i: i }; }).sort(function (a, b) { return a.n - b.n || a.i - b.i; }).map(function (x) { return x.j; });
+  }
+  /** Pengguna kemungkinan besar segera membuka halaman ini: ambil sekarang. Klik sesudahnya memakai permintaan yang sama. */
+  function siapkan(page, params) {
+    if (!AppState.sessionToken || !page || (params && params.tambah)) return;
+    var key = pkey(page, params);
+    if (PCACHE[key]) { enqueue(page, params, true); return; }   // sudah ada: cukup diperbarui di latar bila basi
+    if (INFLIGHT[key]) return;
+    fetchPage(AppState.sessionToken, page, srvParams(page, params)).then(function (r) { if (r && r.success && !r.redirect && r.html && !PCACHE[key]) pcSimpan(key, r, page); }, function () { });
   }
   function pump() {
     var tok = AppState.sessionToken;
-    if (PRUN || !PQ.length || !tok || AppState.navBusy || document.hidden) return;   // satu panggilan latar sekaligus, dan jeda selama pengguna membuka halaman
+    if (PRUN >= JALUR || !PQ.length || !tok || document.hidden) return;
+    antreanUrut();
     var kerja = PQ.splice(0, BATCH), daftar = kerja.map(function (j) { var p = srvParams(j.page, j.params); return { k: j.page + '|' + JSON.stringify(p), page: j.page, params: p }; });
-    PRUN = 1;
+    PRUN++;
+    if (PQ.length) setTimeout(pump, 0);   // jalur kedua berjalan bersamaan
     callCadang('apiMuatHalaman', [tok, daftar], 25000).then(function (r) {
-      PRUN = 0;
+      PRUN = Math.max(0, PRUN - 1);
       if (tok !== AppState.sessionToken || !r) return;
       if (r.expired) return forceLogout(r.message);
       if (!r.success) return;
-      r.data.hasil.forEach(function (x, i) { var h = x.r; if (h && h.success && !h.redirect && h.html) pcSimpan(x.k, h, kerja[i].page); });
+      r.data.hasil.forEach(function (x, i) { var h = x.r; if (h && h.success && !h.redirect && h.html) { pcSimpan(x.k, h, kerja[i].page); tungguIsi(x.k); } });
       tvTerapkan(r.data.tv);
       PQ = kerja.slice(r.data.hasil.length).concat(PQ);   // sisa yang belum sempat dihitung server
       setTimeout(pump, 100);
-    }, function () { PRUN = 0; });
+    }, function () { PRUN = Math.max(0, PRUN - 1); daftar.forEach(function (x) { delete PSEEN[x.k]; }); });
   }
   /** Tab di halaman yang sedang terbuka didahulukan. */
   function prefetchTabs() {
@@ -746,7 +761,13 @@
     var kode = { bulan: 'b', tw: 'tw', sm: 's' }[jn] + no, ekstra = {};
     try { ekstra = JSON.parse(box.getAttribute('data-ekstra') || '{}'); } catch (e) { }
     perSimpan(kode);
-    navigateTo(box.getAttribute('data-rute'), Object.assign(ekstra, { per: kode }));
+    navigateTo(box.getAttribute('data-rute'), Object.assign(ekstra, { per: kode })).then(prefetchMenu);   // menu lain ikut periode yang baru dipilih
+  }
+  /** Parameter halaman bila tombol jenis periode (Bulanan / Triwulan / Semester) ditekan. */
+  function perJenisParam(b) {
+    var box = b.closest('.per-pick'), jn = b.getAttribute('data-perjn'), akhir = Number(box.getAttribute('data-akhir')) || 3, ekstra = {};
+    try { ekstra = JSON.parse(box.getAttribute('data-ekstra') || '{}'); } catch (e) { }
+    return Object.assign(ekstra, { per: jn === 'bulan' ? 'b' + akhir : jn === 'tw' ? 'tw' + Math.ceil(akhir / 3) : 's' + Math.ceil(akhir / 6) });
   }
   function navigateTo(page, params, opts) {
     if (!AppState.sessionToken) return Promise.resolve();
@@ -757,7 +778,8 @@
       AppState.hist.push({ page: AppState.page, params: AppState.params });
       if (AppState.hist.length > 30) AppState.hist.shift();
     }
-    AppState.page = page; AppState.params = params;
+    var samaHal = AppState.rendered && page === AppState.page && !$('#app-container .skeleton');
+    AppState.page = page; AppState.params = params; AppState.tunggu = null;
     updBack(); markMenu(page);   // sorot menu seketika saat diklik
     closeDrawer(); busy(true);
     var c = $('#app-container');
@@ -770,7 +792,15 @@
       injectPage(page, hit.html, hit.title, opts);   // tampil seketika
       if (baru) hit.baru = 0;
       if (baru || (opts && opts.fresh) || entSegar(hit)) { busy(false); cekVersiBila(); setTimeout(pump, 300); return Promise.resolve(); }   // datanya belum berubah: tidak perlu ke server sama sekali
-    } else if (!(opts && opts.keep)) c.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+    } else if (!(opts && opts.keep)) {
+      AppState.tunggu = { k: ckey, my: my, page: page, opts: opts };
+      if (samaHal) { c.classList.add('hal-tunggu'); c.setAttribute('aria-busy', 'true'); [].forEach.call(c.children, function (x) { if (!x.querySelector('.per-pick') && !x.classList.contains('page-head')) x.inert = true; }); }   // ganti periode: isi lama diredupkan sampai yang baru datang
+      else {
+        tungguLepas();
+        c.innerHTML = '<div class="page-head"><div><h1 class="h1">' + esc(judulMenu(page)) + '</h1></div></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+        window.scrollTo(0, 0);
+      }
+    }
     AppState.navBusy = true;
     function selesai() { if (my === AppState.req) { AppState.navBusy = false; setTimeout(pump, 300); } }
     return fetchPage(AppState.sessionToken, page, p).then(function (r) {
@@ -778,12 +808,13 @@
       if (my !== AppState.req) return;
       busy(false);
       if (!r) throw new Error('Respons kosong dari server.');
+      var sudah = !hit && !(opts && opts.keep) && !AppState.tunggu ? PCACHE[ckey] : null;   // sudah ditampilkan lebih dulu oleh antrean latar
       if (r.expired) return forceLogout(r.message);
-      if (!r.success) { c.innerHTML = '<div class="card card-pad empty"><span class="ic">cloud_off</span><p>' + esc(r.message || 'Gagal memuat halaman.') + '</p><button type="button" class="btn btn-primary" data-act="reload">Coba lagi</button></div>'; return; }
+      if (!r.success) { if (sudah) return; tungguLepas(); c.innerHTML = '<div class="card card-pad empty"><span class="ic">cloud_off</span><p>' + esc(r.message || 'Gagal memuat halaman.') + '</p><button type="button" class="btn btn-primary" data-act="reload">Coba lagi</button></div>'; return; }
       if (r.redirect) { if (r.message) toast(r.message + ' (halaman: ' + page + ')', 'err'); return navigateTo(r.redirect, {}, { redirect: true }); }
       pcSimpan(ckey, r, page);
-      if (hit) {
-        if (r.html !== hit.html && !halamanDisentuh()) injectPage(page, r.html, r.title, { keep: true });
+      if (hit || sudah) {
+        if (r.html !== (hit || sudah).html && !halamanDisentuh()) injectPage(page, r.html, r.title, { keep: true });
         return;
       }
       injectPage(page, r.html, r.title, opts);
@@ -791,9 +822,21 @@
       selesai();
       if (my !== AppState.req) return;
       busy(false);
-      if (hit) return;
+      if (hit || (!(opts && opts.keep) && !AppState.tunggu)) return;
+      tungguLepas(); AppState.tunggu = null;
       c.innerHTML = '<div class="card card-pad empty"><span class="ic">cloud_off</span><p>' + esc(e.message) + '</p><button type="button" class="btn btn-primary" data-act="reload">Coba lagi</button></div>';
     });
+  }
+  function tungguLepas() { var c = $('#app-container'); c.classList.remove('hal-tunggu'); c.removeAttribute('aria-busy'); }
+  /** Halaman yang sedang ditunggu pengguna sudah datang lewat antrean latar: tampilkan sekarang juga. */
+  function tungguIsi(k) {
+    var t = AppState.tunggu; if (!t || t.k !== k || t.my !== AppState.req || !PCACHE[k]) return;
+    busy(false); injectPage(t.page, PCACHE[k].html, PCACHE[k].title, t.opts);
+  }
+  function judulMenu(page) {
+    var id = menuInduk(page), m = MENU.filter(function (x) { return x.id === id; })[0]; if (!m) return 'Memuat…';
+    var ind = m.induk && MENU.filter(function (x) { return x.id === m.induk; })[0];
+    return m.label + (ind ? ' ' + ind.label : '');
   }
   /* ---------- tampilan Input Data: grid / list ---------- */
   function applyImLayout(v) {
@@ -821,6 +864,7 @@
   /* Header Beranda digambar dengan HTML/CSS (bukan gambar) agar tajam di semua layar dan ukuran teksnya bisa diatur. */
   function injectPage(page, html, title, opts) {
     var keepY = opts && opts.keep ? window.scrollY : 0;
+    tungguLepas(); AppState.tunggu = null;
     $('#app-container').innerHTML = html;
     AppState.disentuh = false;
     $$('#app-container [data-salam]').forEach(function (el) { el.textContent = salamWaktu()[0]; });
@@ -3303,11 +3347,21 @@
     }
   }
 
-  /* muat lebih awal saat kursor di atas menu atau jari menyentuh menu */
+  /* muat lebih awal saat kursor berhenti di atas menu / tombol periode, atau saat jari menyentuhnya */
+  var siapTimer = null, siapEl = null;
   ['mouseover', 'pointerdown', 'touchstart'].forEach(function (evn) {
     document.addEventListener(evn, function (ev) {
-      var n = ev.target && ev.target.closest && ev.target.closest('[data-nav]');
-      if (n && AppState.sessionToken) { var pr = {}; try { pr = JSON.parse(n.getAttribute('data-params') || '{}'); } catch (e) { } enqueue(n.getAttribute('data-nav'), pr, true); }
+      var n = ev.target && ev.target.closest && ev.target.closest('[data-nav],[data-perjn]');
+      if (evn === 'mouseover' && n === siapEl) return;
+      clearTimeout(siapTimer); siapEl = n;
+      if (!n || !AppState.sessionToken) return;
+      var jalan = function () {
+        var pj = n.hasAttribute('data-perjn'), q = {};
+        if (pj && !n.closest('.per-pick')) return;
+        try { q = pj ? perJenisParam(n) : JSON.parse(n.getAttribute('data-params') || '{}'); } catch (e) { }
+        siapkan(pj ? n.closest('.per-pick').getAttribute('data-rute') : n.getAttribute('data-nav'), q);
+      };
+      if (evn === 'mouseover') siapTimer = setTimeout(jalan, 60); else jalan();
     }, { passive: true });
   });
   document.addEventListener('click', function (ev) {
