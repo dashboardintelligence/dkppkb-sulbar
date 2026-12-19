@@ -17,6 +17,7 @@
     { id: 'inputdata', label: 'Isi Data', icon: 'edit_note', group: 'Utama', roles: ['admin', 'staf', 'admindata', 'pic'] },
     { id: 'indikatorsaya', label: 'Indikator Saya', icon: 'tune', group: 'Utama', roles: ['pic'] },
     { id: 'laporan', label: 'Minta Data', icon: 'description', group: 'Utama', roles: ['admin', 'staf', 'admindata', 'adminspbe', 'adminmonev', 'pimpinan'] },   // tidak untuk PIC
+    { id: 'verifikasi', label: 'Verifikasi Data', icon: 'verified', group: 'Utama', roles: ['pic'] },   // hasil Minta Data diperiksa PIC sebelum dikirim ke peminta
     // Menu induk (id diawali _) membuka sub-menu Isi Data dan Review; bila hanya satu sub-menu yang boleh, tampil sebagai satu menu biasa
     { id: '_spbe', label: 'SPBE', icon: 'lan', group: 'Monev', roles: ['admin', 'staf', 'admindata', 'adminspbe', 'adminmonev', 'pic', 'pimpinan'] },
     { id: 'spbeisi', label: 'Isi Data', icon: 'edit_note', group: 'Monev', induk: '_spbe', roles: ['admin', 'staf', 'adminspbe'] },
@@ -28,14 +29,31 @@
     { id: 'tambahindikator', label: 'Kelola Indikator', icon: 'add_circle', group: 'Pengaturan', roles: ['admin', 'staf', 'admindata', 'adminspbe'] },
     { id: 'pengguna', label: 'Kelola Pengguna', icon: 'group', group: 'Pengaturan', roles: ['admin'] }
   ];
-  // Ikon bilah samping: Phosphor Thin (garis tipis, gaya Apple)
-  var IKON_SIDE = { dashboard: 'squares-four', review: 'clipboard-text', inputdata: 'pencil-simple-line', laporan: 'file-text', _spbe: 'cpu', _monev: 'chart-line-up', pengaturan: 'gear-six',
-    tambahindikator: 'target', pengguna: 'users', indikatorsaya: 'sliders-horizontal' };
+  /* Ikon menu: garis netral + satu bagian berwarna. [garis, bagian beraksen, warna aksen di latar gelap, di latar terang] */
+  var IKON_MENU = {
+    dashboard: ['<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/>', '<rect x="13" y="4" width="7" height="4" rx="1.5"/><rect x="4" y="16" width="7" height="4" rx="1.5"/>', '#8cc2ff', '#2f7de1'],
+    review: ['<rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 5V3h6v2"/>', '<path d="M9 13.5l2.2 2.2 4-4.2"/>', '#c3b1ff', '#7a5ae0'],
+    inputdata: ['<path d="M15.8 5a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.2 19 4 20l1-4.2z"/>', '<path d="M13.5 20H20"/>', '#ffbc8a', '#e8762c'],
+    indikatorsaya: ['<path d="M4 6h16M4 12h7M4 18h6"/>', '<path d="M16.5 11.2l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/>', '#ffdc7c', '#c78a06'],
+    laporan: ['<path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5H17a1.5 1.5 0 0 0 1.5-1.5V8z"/>', '<path d="M12.2 10v6.5M9.5 14l2.7 2.7 2.7-2.7"/>', '#7fe3d4', '#129a8c'],
+    verifikasi: ['<path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>', '<path d="M9 12l2.2 2.2 4-4.2"/>', '#95e2a6', '#2f9e4f'],
+    _spbe: ['<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>', '<rect x="10" y="10" width="4" height="4" rx=".8"/>', '#86dcf8', '#0f93c4'],
+    _monev: ['<path d="M4 4v14.5A1.5 1.5 0 0 0 5.5 20H20"/>', '<path d="M8 14.5l3.2-3.7 3 2.4L19 7.5"/>', '#ffadcb', '#d9467f'],
+    pengaturan: ['<path d="M4 8h8.4M17.6 8H20M4 16h2.4M11.6 16H20"/>', '<circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/>', '#a9d3e6', '#4d7f95'],
+    tambahindikator: ['<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/>', '<circle cx="12" cy="12" r="1.2"/>', '#ffaea6', '#d64545'],
+    pengguna: ['<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/>', '<path d="M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.5c1.8.8 2.8 2.5 3 5"/>', '#ffdc7c', '#c78a06'],
+    _menu: ['<path d="M4 6.5h16M4 17.5h16"/>', '<path d="M4 12h10"/>', '#7fe3d4', '#129a8c']
+  };
+  function ikonMenu(id) {
+    var k = IKON_MENU[id]; if (!k) return '';
+    return '<svg class="ik-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--il:' + k[2] + ';--ic:' + k[3] + '"><g>' + k[0] + '</g><g class="b">' + k[1] + '</g></svg>';
+  }
   var BOTTOM = [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
     { id: 'review', label: 'Review', icon: 'fact_check' },
     { id: 'inputdata', label: 'Isi Data', icon: 'edit_note' },
     { id: 'laporan', label: 'Minta Data', icon: 'description' },
+    { id: 'verifikasi', label: 'Verifikasi', icon: 'verified' },
     { id: '_menu', label: 'Menu', icon: 'menu' }
   ];
   /* Menu tab atas: Dashboard, Review, Isi Data, Laporan, SPBE, Monev Kinerja, Pengaturan. Tindak Lanjut dan Permintaan Data di Laporan. */
@@ -45,6 +63,7 @@
     { id: 'inputdata', label: 'Isi Data' },
     { id: 'indikatorsaya', label: 'Indikator Saya' },
     { id: 'laporan', label: 'Minta Data' },
+    { id: 'verifikasi', label: 'Verifikasi Data' },
     { label: 'SPBE', children: ['spbeisi', 'spbe'] },
     { label: 'Monev Kinerja', children: ['monevisi', 'monev'] },
     { label: 'Pengaturan', children: ['pengaturan', 'tambahindikator', 'pengguna'] }
@@ -138,7 +157,7 @@
 
   /* ---------- salinan di browser (IndexedDB): membuka aplikasi lagi tampil seketika, lalu diperbarui bila datanya berubah ---------- */
   var DB_VER = window.DKPPKB_VER || 'dev', DB_TAHAN = 7 * 86400000, dbJanji = null;
-  var TANPA_SALINAN = { pengguna: 1, laporan: 1, permintaan: 1, pengaturan: 1 };   // memuat data pribadi: hanya di memori
+  var TANPA_SALINAN = { pengguna: 1, laporan: 1, verifikasi: 1, permintaan: 1, pengaturan: 1 };   // memuat data pribadi: hanya di memori
   function dbBuka() {
     if (dbJanji) return dbJanji;
     dbJanji = new Promise(function (ok) {
@@ -448,12 +467,19 @@
     $('#login-pass').value = '';
     landShow(msg ? 'login' : 'pilih');
   }
+  /** Tanda bintang di Email hanya bila salinan diminta lewat email. */
+  function mintaEmailWajib() { var t = $('#form-minta input[name=terima]:checked'), w = $('#mt-email-w'); if (w) w.textContent = t && t.value === 'Email' ? '*' : '(opsional)'; }
+  document.addEventListener('change', function (ev) { if (ev.target && ev.target.name === 'terima' && ev.target.closest('#form-minta')) mintaEmailWajib(); });
   function submitMinta(e) {
     var f = $('#form-minta'), btn = $('#minta-btn'), msg = $('#minta-msg'), d = {}, file = $('#mt-file').files[0];
     msg.textContent = '';
-    ['nama', 'instansi', 'pekerjaan', 'alamat', 'kontak', 'kebutuhan', 'tujuan', 'format', 'tenggat', 'situs'].forEach(function (k) { d[k] = (f.elements[k] && f.elements[k].value) || ''; });
+    ['nama', 'instansi', 'pekerjaan', 'alamat', 'hp', 'email', 'kebutuhan', 'tujuan', 'format', 'tenggat', 'situs'].forEach(function (k) { d[k] = (f.elements[k] && f.elements[k].value) || ''; });
     d.cara = $$('input[name=cara]:checked', f).map(function (x) { return x.value; }).join(', ');
     var trm = $('input[name=terima]:checked', f); d.terima = trm ? trm.value : '';
+    var hp = d.hp.replace(/[\s().-]/g, '');
+    if (!/^(\+?62|0)?8\d{7,12}$/.test(hp)) { msg.textContent = 'Isi nomor HP yang benar, misalnya 0812 3456 7890.'; f.elements.hp.focus(); return false; }
+    if (d.terima === 'Email' && !d.email.trim()) { msg.textContent = 'Isi alamat email, karena salinan diminta lewat email.'; f.elements.email.focus(); return false; }
+    if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) { msg.textContent = 'Alamat email tidak valid.'; f.elements.email.focus(); return false; }
     if (d.tujuan.trim().length < 5) { msg.textContent = 'Isi tujuan penggunaan data.'; f.elements.tujuan.focus(); return false; }
     if (file && file.size > 5 * 1048576) { msg.textContent = 'Ukuran dokumen ' + ukuranTeks(file.size) + ' melebihi batas 5 MB.'; return false; }
     function kirim() {
@@ -461,7 +487,7 @@
       call('apiAjukanDataPublik', [d]).then(function (r) {
         if (!r || !r.success) throw new Error((r && r.message) || 'Gagal mengirim permintaan.');
         MINTA_D = Object.assign({}, d, { id: r.data.id, tanggal: tglIso(new Date()) }); delete MINTA_D.berkas; delete MINTA_D.situs;
-        $('#minta-id').textContent = r.data.id; $('#minta-batas').textContent = tglPanjang(tambahHariKerja(new Date(), 10)) + ' (10 hari kerja)'; f.reset();
+        $('#minta-id').textContent = r.data.id; $('#minta-batas').textContent = tglPanjang(tambahHariKerja(new Date(), 10)) + ' (10 hari kerja)'; f.reset(); mintaEmailWajib();
         show($('#minta-form-wrap'), false); show($('#minta-ok'), true);
       }).catch(function (err) { msg.textContent = err.message; })
         .then(function () { btn.disabled = false; btn.textContent = 'Kirim Permintaan'; });
@@ -482,10 +508,13 @@
   /** Tambah n hari kerja (Senin–Jumat). Hari libur nasional belum diperhitungkan. */
   function tambahHariKerja(d, n) { var x = new Date(d.getTime()), k = 0; while (k < n) { x.setDate(x.getDate() + 1); var w = x.getDay(); if (w !== 0 && w !== 6) k++; } return x; }
   function hariKerjaAntara(a, b) { var x = new Date(a.getTime()), k = 0; while (x < b) { x.setDate(x.getDate() + 1); var w = x.getDay(); if (x <= b && w !== 0 && w !== 6) k++; } return k; }
+  /** Kop surat resmi dinas untuk cetakan (sama dengan kop surat dinas, bukan nama/logo aplikasi dari Pengaturan). */
+  var KOP_LAMBANG = 'data:image/jpeg;base64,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';
   function kopHtml() {
-    var dinas = (AppState.cfg && AppState.cfg.NamaDinas) || 'Dinas Kesehatan, Pengendalian Penduduk dan Keluarga Berencana';
-    var lg = $('.emblem[data-logo] img'), logo = lg ? '<img src="' + esc(lg.getAttribute('src')) + '" alt="">' : '';
-    return '<div class="pr-kop"><div>' + logo + '</div><div><div class="a">PEMERINTAH PROVINSI SULAWESI BARAT</div><div class="b">' + esc(dinas) + '</div></div><div></div></div>';
+    return '<div class="pr-kop"><div><img src="' + KOP_LAMBANG + '" alt="Lambang Provinsi Sulawesi Barat"></div><div><div class="a">PEMERINTAH PROVINSI SULAWESI BARAT</div>' +
+      '<div class="b">Dinas Kesehatan, Pengendalian Penduduk dan Keluarga Berencana</div>' +
+      '<div class="c">Jalan H. Abd. Malik Pattana Endeng, Rangas, Simboro dan Kepulauan, Mamuju 91512</div>' +
+      '<div class="c"><i>Laman: https://dinkes.sulbarprov.go.id, Pos-el: dinkessulbar@gmail.com</i></div></div><div></div></div>';
   }
   /** Cetak potongan HTML saja (bukan seluruh halaman) lewat dialog cetak browser. */
   function cetakHtml(html) {
@@ -494,7 +523,8 @@
     document.documentElement.classList.add('is-print');
     var selesai = function () { document.documentElement.classList.remove('is-print'); r.innerHTML = ''; window.removeEventListener('afterprint', selesai); };
     window.addEventListener('afterprint', selesai);
-    setTimeout(function () { window.print(); }, 60);
+    var im = $('img', r), cetak = function () { setTimeout(function () { window.print(); }, 60); };
+    if (im && im.decode) im.decode().then(cetak, cetak); else cetak();   // tunggu lambang siap agar ikut tercetak
   }
   function salinTeks(t) {
     var ok = function () { toast('Nomor disalin.', 'ok'); };
@@ -515,17 +545,32 @@
       .then(function () { btn.disabled = false; btn.textContent = 'Lacak'; });
     return false;
   }
+  function lacakUnduh(el) {
+    var f = $('#form-lacak'), msg = $('#lk-msg'), lb = el.textContent; msg.textContent = ''; el.disabled = true; el.textContent = 'Menyiapkan…';
+    call('apiUnduhHasilPublik', [f.elements.id.value.trim(), f.elements.kontak.value.trim()]).then(function (r) {
+      if (!r || !r.success) throw new Error((r && r.message) || 'Berkas tidak bisa diunduh.');
+      unduhB64(r.data.nama, r.data.base64, r.data.mime);
+    }).catch(function (e) { msg.textContent = e.message; }).then(function () { el.disabled = false; el.textContent = lb; });
+  }
+  /** Tautan dari WhatsApp (#lacak=PD-…): buka Lacak status dengan nomor terisi; pemohon tinggal mengisi nomor HP. */
+  function lacakDariTautan() {
+    var m = /^#lacak=([A-Za-z0-9%-]{6,60})$/.exec(location.hash || ''); if (!m) return;
+    landShow('lacak'); try { $('#lk-id').value = decodeURIComponent(m[1]); } catch (e) { }
+    setTimeout(function () { $('#lk-kontak').focus({ preventScroll: true }); }, 140);
+  }
+  window.addEventListener('hashchange', function () { if (!AppState.sessionToken) lacakDariTautan(); });
   function htmlLacak(d) {
     var urut = { Baru: 0, Diproses: 1, Selesai: 2, Ditolak: 2 }, n = urut[d.status] === undefined ? 0 : urut[d.status];
     var CLS = { Baru: 'warn', Diproses: 'info', Selesai: 'ok', Ditolak: 'crit' };
     var masuk = keTanggal(d.tanggal), batas = masuk ? tambahHariKerja(masuk, 10) : null;
     var lalu = masuk ? Math.min(hariKerjaAntara(masuk, new Date()), 99) : 0, sisa = 10 - lalu, selesai = d.status === 'Selesai' || d.status === 'Ditolak';
     var tj = d.ditinjau ? tglPanjang(keTanggal(d.ditinjau)) : '';
-    var langkah = [['Diterima', tglPanjang(masuk)], ['Diproses', n >= 1 ? tj : ''], [d.status === 'Ditolak' ? 'Ditolak' : 'Selesai', n >= 2 ? tj : '']];
+    var langkah = [['Diterima', tglPanjang(masuk)], ['Diproses', n >= 1 ? tj : ''], [d.kirim ? 'Terkirim' : d.status === 'Ditolak' ? 'Ditolak' : 'Selesai', n >= 2 ? (d.kirim ? tglPanjang(keTanggal(d.kirim.tgl)) : tj) : '']];
     var sla = selesai ? '' : '<div class="lk-sla"><span><b>' + (sisa >= 0 ? sisa + ' hari kerja' : 'Lewat ' + (-sisa) + ' hari kerja') + '</b> ' + (sisa >= 0 ? 'tersisa dari 10' : 'dari batas') + '</span>' +
       '<span class="bar"><i style="width:' + Math.min(100, lalu * 10) + '%;background:var(--' + (sisa < 0 ? 'crit' : sisa <= 3 ? 'warn' : 'ok') + ')"></i></span><span class="chip chip-' + (sisa < 0 ? 'crit' : 'warn') + '">Batas ' + esc(tglPanjang(batas)) + '</span></div>';
-    return '<div class="sec-top"><div><b>' + esc(d.id) + '</b><div class="muted sm">' + esc(d.kebutuhan) + '</div></div><span class="chip chip-' + (CLS[d.status] || 'mute') + '">' + esc(d.status) + '</span></div>' +
+    return '<div class="sec-top"><div><b>' + esc(d.id) + '</b><div class="muted sm">' + esc(d.kebutuhan) + '</div></div><span class="chip chip-' + (CLS[d.status] || 'mute') + '">' + esc(d.kirim ? 'Terkirim' : d.status) + '</span></div>' +
       '<ol class="lk-steps">' + langkah.map(function (l, i) { return '<li class="' + (i <= n ? 'on' : '') + '"><span class="dot">' + (i < n || (i === n && selesai) ? '✓' : i + 1) + '</span><b>' + esc(l[0]) + '</b><small>' + esc(l[1] || '—') + '</small></li>'; }).join('') + '</ol>' + sla +
+      (d.kirim ? '<div class="lk-kirim"><p><b>Data terkirim ke WhatsApp ' + esc(d.kirim.ke) + '</b><small>' + esc(d.kirim.nama) + ' · ' + ukuranTeks(d.kirim.ukuran || 1) + '</small></p><button type="button" class="btn btn-primary" data-act="lk-unduh">Unduh data</button></div>' : '') +
       (d.catatan ? '<p class="note-sol"><span class="ic" aria-hidden="true">sticky_note_2</span><span><b>Catatan petugas:</b> ' + esc(d.catatan) + '</span></p>' : '') +
       (d.terima ? '<p class="muted sm">Cara menerima: ' + esc(d.terima) + '</p>' : '');
   }
@@ -661,7 +706,6 @@
     document.title = full;
   }
   function applyFavicon() { /* ikon tab tetap logo resmi bawaan (Index) */ }
-  function ikonPh(n) { return '<svg class="ph" aria-hidden="true"><use href="#ph-' + n + '"></use></svg>'; }
   function buildChrome(d) {
     if (d.cfg) {
       applyBrand(d.cfg.namaApp, d.cfg.subApp);
@@ -679,17 +723,17 @@
     var items = MENU.filter(function (m) { return !m.roles || m.roles.indexOf(u.role) >= 0; });
     var html = '', g = '';
     var tombol = function (m, ikon, label, cls) {
-      return '<button type="button" class="nav-item' + (cls || '') + '" data-nav="' + m.id + '" data-menu="' + m.id + '">' + (ikon ? ikonPh(ikon) : '') + '<span>' + esc(label) + '</span>' + '</button>';
+      return '<button type="button" class="nav-item' + (cls || '') + '" data-nav="' + m.id + '" data-menu="' + m.id + '">' + ikonMenu(ikon) + '<span>' + esc(label) + '</span>' + '</button>';
     };
     items.forEach(function (m) {
       if (m.induk) return;
       if (m.group !== g) { g = m.group; html += '<div class="nav-label">' + esc(g) + '</div>'; }
-      var ikon = IKON_SIDE[m.id] || 'circle';
+      var ikon = m.id;
       if (m.id.charAt(0) !== '_') { html += tombol(m, ikon, m.label); return; }
       var anak = items.filter(function (x) { return x.induk === m.id; });
       if (anak.length === 1) { html += tombol(anak[0], ikon, m.label); return; }
       if (!anak.length) return;
-      html += '<div class="nav-grp"><button type="button" class="nav-item nav-induk" data-act="nav-induk" aria-expanded="false">' + ikonPh(ikon) + '<span>' + esc(m.label) + '</span><svg class="ph nav-car" aria-hidden="true"><use href="#ph-caret-right"></use></svg></button>' +
+      html += '<div class="nav-grp"><button type="button" class="nav-item nav-induk" data-act="nav-induk" aria-expanded="false">' + ikonMenu(ikon) + '<span>' + esc(m.label) + '</span><svg class="ph nav-car" aria-hidden="true"><use href="#ph-caret-right"></use></svg></button>' +
         '<div class="nav-subs" hidden>' + anak.map(function (x) { return tombol(x, '', x.label, ' nav-sub'); }).join('') + '</div></div>';
     });
     $('#nav-side').innerHTML = html;
@@ -714,7 +758,7 @@
     if (d.cfg && d.cfg.namaDinas) $('#foot-dinas').textContent = d.cfg.namaDinas;
     $('#foot-copy').textContent = '© ' + ((d.cfg && d.cfg.tahun) || new Date().getFullYear()) + ' DKPPKB Provinsi Sulawesi Barat';
     $('#nav-bottom').innerHTML = BOTTOM.filter(function (b) { return b.id === '_menu' || boleh[b.id]; }).map(function (b) {
-      return '<button type="button" class="bn" ' + (b.id === '_menu' ? 'data-act="open-drawer"' : 'data-nav="' + b.id + '" data-menu="' + b.id + '"') + '><span class="ic" aria-hidden="true">' + b.icon + '</span><span>' + b.label + '</span></button>';
+      return '<button type="button" class="bn" ' + (b.id === '_menu' ? 'data-act="open-drawer"' : 'data-nav="' + b.id + '" data-menu="' + b.id + '"') + '>' + ikonMenu(b.id) + '<span>' + b.label + '</span></button>';
     }).join('');
     show($('#banner-pwd'), !!d.passwordDefault);
   }
@@ -1406,7 +1450,8 @@
    * Data dari #md[data-json] (pagePermintaan_). Hanya Administrator & admin staf yang memproses: Baru -> Diproses -> Selesai, atau Ditolak.
    * Datanya disiapkan lewat Review › Tarik Data. Pengguna lain hanya melihat permintaan yang ia ajukan. */
   var MD = null, MD_ST = ['Baru', 'Diproses', 'Selesai', 'Ditolak'];
-  var MD_IK = { x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>' };
+  var MD_IK = { s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10 11v5M14 11v5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>' };
   function mdInit() {
     var el = $('#md'); if (!el) { MD = null; return; }
     var d = {}; try { d = JSON.parse(el.getAttribute('data-json') || '{}'); } catch (e) { }
@@ -1420,6 +1465,7 @@
   function mdHariLagi(iso) { if (!iso) return null; var t = keTanggal(iso); if (!t) return null; var n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((t - n) / 86400000); }
   function mdTabel() {
     MD.cur = null;
+    if (MD.d.peran === 'verif') { vdTabel(); return; }
     var rows = MD.d.rows || [], n = { '': rows.length }; MD_ST.forEach(function (s) { n[s] = 0; });
     rows.forEach(function (r) { n[r.status]++; });
     var tabs = [['', 'Semua']].concat(MD_ST.map(function (s) { return [s, s]; }));
@@ -1432,17 +1478,63 @@
       '<input class="md-inp md-cari" type="search" placeholder="Cari nama, instansi, atau data" aria-label="Cari permintaan" value="' + esc(MD.q) + '"></div>';
     if (!rows.length) isi += '<p class="md-kosong">Belum ada permintaan data.</p>';
     else if (!tampil.length) isi += '<p class="md-kosong">Tidak ada permintaan yang cocok.</p>';
-    else isi += '<div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Pemohon</th><th>Data yang diminta</th><th class="md-hp">Masuk</th><th class="md-hp">Batas</th><th>Status</th></tr></thead><tbody>' + tampil.map(function (r) {
+    else isi += '<div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Pemohon</th><th>Data yang diminta</th><th class="md-hp">Masuk</th><th class="md-hp">Batas</th><th>Status</th>' + (mdAdm() ? '<th class="md-hps"><span class="sr">Aksi</span></th>' : '') + '</tr></thead><tbody>' + tampil.map(function (r) {
       var h = mdHariLagi(r.tenggatIso), dekat = h !== null && h <= 3 && ['Selesai', 'Ditolak'].indexOf(r.status) < 0;
       return '<tr class="md-row' + (r.status === 'Baru' && mdAdm() ? ' md-belum' : '') + '" data-act="md-buka" data-id="' + esc(r.id) + '" tabindex="0"><td><div class="md-nm">' + esc(r.pemohon) + '</div><div class="md-s2">' + esc(r.instansi) + '</div></td>' +
         '<td>' + esc(r.keb) + (r.tujuan ? '<div class="md-s2">' + esc(r.tujuan) + '</div>' : '') + '</td><td class="md-hp md-s2">' + esc(r.tgl) + (r.lampiran ? '<br>ada surat' : '') + '</td>' +
-        '<td class="md-hp md-s2' + (dekat ? ' md-tebal' : '') + '">' + esc(r.tenggat || '—') + '</td><td>' + mdStH(r.status) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+        '<td class="md-hp md-s2' + (dekat ? ' md-tebal' : '') + '">' + esc(r.tenggat || '—') + '</td><td>' + mdStH(r.status) + (r.kirim ? '<div class="md-s2" style="margin-top:4px">✓ terkirim WA</div>' : r.verif && r.status === 'Diproses' ? '<div class="md-s2" style="margin-top:4px">' + { Menunggu: r.verif.tim.filter(function (t) { return t.st === 'Disetujui'; }).length + '/' + r.verif.tim.length + ' tim setuju', Disetujui: '✓ semua tim setuju', Dikembalikan: 'dikembalikan PIC' }[r.verif.st] + '</div>' : '') + '</td>' + (mdAdm() ? '<td class="md-hps"><button type="button" class="md-sampah" data-act="md-hapus" data-id="' + esc(r.id) + '" title="Hapus permintaan" aria-label="Hapus permintaan ' + esc(r.pemohon) + '">' + MD_IK.s + '</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
     MD.el.innerHTML = isi + '</section>';
+  }
+  /* ---------- Verifikasi Data (PIC): periksa hasil sebelum dikirim ke peminta ---------- */
+  var VD_ST = ['Menunggu', 'Disetujui', 'Dikembalikan'];
+  function vdStH(s) { return '<span class="md-st ' + { Menunggu: 'md-st-baru', Disetujui: 'md-st-selesai', Dikembalikan: 'md-st-ditolak' }[s] + '">' + esc(s) + '</span>'; }
+  /** Keputusan tim PIC yang sedang masuk untuk satu permintaan. */
+  function vdSaya(r) { return r.verif.tim.filter(function (t) { return t.id === MD.d.tim; })[0] || { st: 'Menunggu' }; }
+  /** Daftar status tiap tim; lewati = ID tim yang tidak ditampilkan. */
+  function vdTimHtml(v, lewati) {
+    return '<ul class="vd-tim">' + v.tim.filter(function (t) { return t.id !== lewati; }).map(function (t) {
+      return '<li><span><b>' + esc(t.nama) + '</b>' + (t.oleh ? '<small>' + esc(t.oleh) + ' · ' + esc(t.tgl) + '</small>' : '') + (t.cat ? '<em' + (t.st === 'Disetujui' ? ' class="ok"' : '') + '>“' + esc(t.cat) + '”</em>' : '') + '</span>' + vdStH(t.st) + '</li>'; }).join('') + '</ul>';
+  }
+  function vdTabel() {
+    var rows = MD.d.rows || [], n = { '': rows.length }, q = MD.q.toLowerCase(); VD_ST.forEach(function (s) { n[s] = 0; }); rows.forEach(function (r) { n[vdSaya(r).st]++; });
+    if (VD_ST.indexOf(MD.f) < 0) MD.f = '';
+    var tampil = rows.filter(function (r) { return (!MD.f || vdSaya(r).st === MD.f) && (!q || (r.pemohon + ' ' + r.instansi + ' ' + r.keb + ' ' + r.id).toLowerCase().indexOf(q) >= 0); });
+    MD.el.innerHTML = '<div class="md-hd"><div><span class="md-cap">' + (n.Menunggu ? n.Menunggu + ' data menunggu verifikasi Anda' : 'Tidak ada data yang menunggu verifikasi') + (MD.d.timNama ? ' · Tim ' + esc(MD.d.timNama) : '') + '</span><h1 class="md-h1">Verifikasi Data</h1></div></div>' +
+      '<section class="md-kartu"><div class="md-alat"><div class="md-tabs" role="group" aria-label="Saring status">' + [''].concat(VD_ST).map(function (s) {
+        return '<button type="button" class="' + (MD.f === s ? 'on' : '') + '" data-act="md-tab" data-v="' + s + '">' + (s || 'Semua') + '<b>' + n[s] + '</b></button>'; }).join('') + '</div>' +
+      '<input class="md-inp md-cari" type="search" placeholder="Cari nama, instansi, atau data" aria-label="Cari permintaan" value="' + esc(MD.q) + '"></div>' +
+      (!rows.length ? '<p class="md-kosong">' + (MD.d.tim ? 'Belum ada data yang perlu diverifikasi. Data muncul di sini setelah admin meminta verifikasi ke tim kerja Anda.' : 'Akun Anda belum terhubung ke tim kerja. Minta admin mengaturnya di Kelola Pengguna.') + '</p>' : !tampil.length ? '<p class="md-kosong">Tidak ada data yang cocok.</p>'
+        : '<div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Peminta</th><th>Data yang diminta</th><th class="md-hp">Berkas</th><th class="md-hp">Selesaikan sebelum</th><th>Verifikasi</th></tr></thead><tbody>' + tampil.map(function (r) {
+          return '<tr class="md-row' + (vdSaya(r).st === 'Menunggu' ? ' md-belum' : '') + '" data-act="md-buka" data-id="' + esc(r.id) + '" tabindex="0"><td><div class="md-nm">' + esc(r.pemohon) + '</div><div class="md-s2">' + esc(r.instansi) + '</div></td><td>' + esc(r.keb) + (r.tujuan ? '<div class="md-s2">' + esc(r.tujuan) + '</div>' : '') + '</td>' +
+            '<td class="md-hp md-s2">' + esc(r.hasil.nama) + '</td><td class="md-hp md-s2">' + (r.proses && r.proses.batas ? esc(tglPanjang(keTanggal(r.proses.batas))) : '—') + '</td><td>' + vdStH(vdSaya(r).st) + (r.verif.tim.length > 1 ? '<div class="md-s2" style="margin-top:4px">' + r.verif.tim.filter(function (t) { return t.st === 'Disetujui'; }).length + ' dari ' + r.verif.tim.length + ' tim setuju</div>' : '') + (r.kirim ? '<div class="md-s2" style="margin-top:4px">✓ sudah dikirim</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>';
+  }
+  function vdRincian(r) {
+    var v = vdSaya(r), buka = !r.kirim && r.status === 'Diproses', lihat = bisaPratinjau(r.hasil.tipe);
+    MD.el.innerHTML = '<div class="md-hd"><div><button type="button" class="md-back" data-act="md-back">‹ Kembali ke daftar</button><h1 class="md-h1">Periksa Data</h1><span class="md-cap">' + esc(r.id) + ' · masuk ' + esc(r.tgl) + '</span></div></div>' +
+      '<p class="form-msg md-msg" role="alert"></p><div class="md-dua"><div class="md-kol"><section class="md-kartu"><h3 class="md-kh"><span>Permintaan</span>' + vdStH(v.st) + '</h3>' +
+      '<div class="md-g2">' + mdRo('Peminta', r.pemohon) + mdRo('Instansi', r.instansi) + '</div>' + mdRo('Data yang diminta', r.keb, true) + mdRo('Untuk keperluan', r.tujuan, true) +
+      (r.proses && r.proses.cat ? mdRo('Catatan admin', r.proses.cat, true) : '') + '</section>' +
+      '<section class="md-kartu"><h3 class="md-kh"><span>Keputusan Anda</span></h3>' +
+      (v.st !== 'Menunggu' ? '<p class="md-s2" style="margin:0 0 10px">' + esc(v.st) + ' oleh ' + esc(v.oleh) + ' · ' + esc(v.tgl) + (v.cat ? '<br>Keterangan: ' + esc(v.cat) : '') + '</p>' : '') +
+      (!buka ? '<p class="md-s2">Data sudah dikirim ke peminta, jadi keputusan tidak bisa diubah.</p>'
+        : '<div class="md-f md-f0"><label class="md-lbl" for="vd-cat">Keterangan <em>*</em></label><textarea class="md-inp" id="vd-cat" maxlength="500" aria-describedby="vd-ket"></textarea><p class="md-s2" id="vd-ket" style="margin:6px 0 0">Untuk menyetujui, ketik <b>setuju</b>. Untuk mengembalikan, tulis apa yang perlu diperbaiki.</p></div>' +
+          '<div class="md-act-r md-vd-aksi">' + (v.st !== 'Dikembalikan' ? '<button type="button" class="md-btn" data-act="vd-putus" data-v="">Kembalikan ke admin</button>' : '') + (v.st !== 'Disetujui' ? '<button type="button" class="md-btn md-btn-a" data-act="vd-putus" data-v="1">Setujui data</button>' : '') + '</div>') +
+      '</section>' + (r.verif.tim.length > 1 ? '<section class="md-kartu"><h3 class="md-kh"><span>Tim lain yang memeriksa</span></h3>' + vdTimHtml(r.verif, MD.d.tim) + '</section>' : '') +
+      '</div><section class="md-kartu md-pv"><h3 class="md-kh"><span>Data yang akan dikirim</span></h3><div class="md-pv-bg" id="md-pv"><div class="md-fileb"><span>' + esc(r.hasil.nama) + ' · ' + ukuranTeks(r.hasil.ukuran || 1) + '</span><span><button type="button" class="md-btn md-btn-sm" data-act="md-unduh" data-j="hasil">Unduh</button></span></div>' +
+      '<div class="md-kertas' + (lihat ? ' md-surat' : ' md-kertas-k') + '" id="md-surat">' + (lihat ? '<p class="md-s2">Memuat berkas…</p>' : 'Berkas ' + esc(String(r.hasil.tipe).toUpperCase()) + ' tidak bisa ditampilkan di sini. Unduh untuk memeriksanya.') + '</div></div></section></div>';
+    mdMuatSurat(r, 'hasil');
+  }
+  function vdPutus(el, r) {
+    var ya = !!el.getAttribute('data-v'), cat = $('#vd-cat').value.trim(), msg = $('#md .md-msg');
+    var setuju = /^setuju(?![a-z])/i.test(cat), salah = ya && !setuju ? 'Ketik "setuju" di kolom Keterangan untuk menyetujui data.' : !ya && (cat.length < 5 || setuju) ? 'Tulis apa yang perlu diperbaiki di kolom Keterangan.' : '';
+    if (salah) { msg.textContent = salah; toast(salah, 'err'); $('#vd-cat').focus(); return; }
+    mdKirim(el, 'apiVerifikasiHasil', [{ id: r.id, k: r.verif.k, setuju: ya, catatan: cat }], ya ? 'Data disetujui.' : 'Data dikembalikan ke admin.');
   }
   function mdBuka(id) {
     var r = mdRow(id); if (!r) return;
     MD.cur = id;
-    MD.fm = { b: r.proses ? r.proses.bidang : '', batas: r.proses && r.proses.batas ? r.proses.batas : mdBatasBawaan(r), cat: r.proses ? r.proses.cat : '' };
+    MD.ubahTim = false;
+    MD.fm = { tim: (r.verif ? r.verif.tim : r.tim || []).map(function (t) { return t.id; }), batas: r.proses && r.proses.batas ? r.proses.batas : mdBatasBawaan(r), cat: r.proses ? r.proses.cat : '' };
     mdRincian(); window.scrollTo(0, 0);
   }
   /** Bawaan "Selesaikan sebelum": 2 hari sebelum batas pemohon, atau 7 hari dari sekarang. */
@@ -1452,40 +1544,117 @@
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
   function mdRo(k, v, wajib) { return '<div class="md-f"><label class="md-lbl">' + esc(k) + '</label><div class="md-inp md-ro' + (wajib ? ' md-ro-tx' : '') + '">' + (v ? esc(v) : '—') + '</div></div>'; }
+  /** Kontak pemohon; nomor HP bisa langsung dibuka di WhatsApp (admin). */
+  function mdKontak(r) {
+    var m = String(r.kontak || '').match(/(?:\+?62|0)8[\d\s-]{7,16}/), n = m ? m[0].replace(/\D/g, '').replace(/^0/, '62') : '';
+    return '<div class="md-f"><label class="md-lbl">Kontak</label><div class="md-inp md-ro md-kontak"><span>' + (r.kontak ? esc(r.kontak) : '—') + '</span>' +
+      (n && mdAdm() ? '<a href="https://wa.me/' + n + '" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>' : '') + '</div></div>';
+  }
+  /** Jendela konfirmasi hapus: seluruh permintaan, atau hanya suratnya. */
+  function mdHapus(id, surat) {
+    var r = mdRow(id); if (!r) return;
+    var ikut = [r.lampiran ? 'surat permohonan' : '', r.hasil ? 'berkas hasil' : ''].filter(Boolean).join(' dan ');
+    openModal(surat ? 'Hapus surat permohonan' : 'Hapus permintaan', '<p style="margin:0 0 6px"><b>' + esc(r.pemohon) + '</b> · ' + esc(r.instansi) + '</p><p class="muted sm" style="margin:0 0 12px">' + esc(r.id) + ' · ' + esc(r.status) + '</p>' +
+      '<p style="margin:0 0 14px">' + (surat ? 'Surat <b>' + esc(r.lampiran.nama) + '</b> dihapus dari permintaan ini. Data permintaannya tetap ada.'
+        : 'Permintaan ini dihapus <b>permanen</b>' + (ikut ? ' beserta ' + ikut : '') + '. Pemohon tidak bisa lagi melacaknya.' +
+          (r.status === 'Baru' || r.status === 'Diproses' ? ' Permintaan ini <b>belum selesai</b>; bila tidak bisa dipenuhi, pakai <b>Tolak</b> agar pemohon tahu alasannya.' : '')) + '</p>' +
+      '<p class="form-msg" role="alert"></p><div class="form-actions"><button type="button" class="btn btn-danger" data-act="md-hapus-ya" data-id="' + esc(id) + '" data-bagian="' + (surat ? 'surat' : '') + '">' + (surat ? 'Hapus surat' : 'Hapus permanen') + '</button><button type="button" class="btn btn-ghost" data-act="close-modal">Batal</button></div>');
+  }
+  function mdHapusYa(el) {
+    var id = el.getAttribute('data-id'), surat = el.getAttribute('data-bagian') === 'surat', lb = el.textContent, msg = $('#modal-root .form-msg');
+    el.disabled = true; el.textContent = 'Menghapus…';
+    api('apiHapusPermintaan', [id, surat ? 'surat' : '']).then(function (r) {
+      closeModal(true); delete MD.surat[id];
+      if (surat) { mdPakai(r, 'Surat dihapus.'); return; }
+      MD.d.rows = (MD.d.rows || []).filter(function (x) { return x.id !== id; });
+      mdTabel(); toast('Permintaan dihapus.', 'ok');
+    }).catch(function (e) { el.disabled = false; el.textContent = lb; if (!e.handled) { if (msg) msg.textContent = e.message; else toast(e.message, 'err'); } });
+  }
+  /** Pilihan tim kerja yang memverifikasi (boleh lebih dari satu), dikelompokkan per bidang. Tim tanpa akun PIC tidak bisa dipilih. */
+  function mdTimPilih(pilih) {
+    var g = '';
+    return '<div class="vd-pilih" role="group" aria-label="Tim kerja yang memverifikasi">' + (MD.d.timList || []).map(function (t) {
+      var kepala = t.bidang !== g ? '<div class="vd-g">' + esc(t.bidang) + '</div>' : ''; g = t.bidang;
+      return kepala + '<label class="' + (t.pic ? '' : 'mati') + '"><input type="checkbox" class="vd-ck" value="' + esc(t.id) + '"' + (t.pic ? '' : ' disabled') + (t.pic && pilih.indexOf(t.id) >= 0 ? ' checked' : '') + '><span>' + esc(t.nama) + (t.pic ? '' : ' <small>belum ada akun PIC</small>') + '</span></label>'; }).join('') + '</div>';
+  }
+  function mdTimDipilih() { return $$('#md .vd-ck').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }); }
   /** Isian "Proses" untuk permintaan Baru (admin): tanggal selesai, bidang terkait (opsional), catatan internal. */
   function mdForm() {
     var k = MD.fm;
-    return '<div class="md-sub">Proses</div><div class="md-g2"><div class="md-f"><label class="md-lbl" for="md-d">Selesaikan sebelum <em>*</em></label><input class="md-inp" id="md-d" type="date" data-md="d" value="' + esc(k.batas) + '"></div>' +
-      '<div class="md-f"><label class="md-lbl" for="md-b">Bidang terkait <span class="md-s2">(opsional)</span></label><select class="md-inp" id="md-b" data-md="b"><option value="">—</option>' +
-      (MD.d.bidangList || []).map(function (b) { return '<option' + (k.b === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></div></div>' +
+    return '<div class="md-sub">Proses</div><div class="md-f"><label class="md-lbl" for="md-d">Selesaikan sebelum <em>*</em></label><input class="md-inp" id="md-d" type="date" data-md="d" value="' + esc(k.batas) + '"></div>' +
+      '<div class="md-f"><span class="md-lbl">Tim kerja yang datanya diminta</span>' + mdTimPilih(k.tim) + '<p class="md-s2" style="margin:6px 0 0">Pilih semua tim yang datanya ditarik. PIC tiap tim memverifikasi hasilnya sebelum dikirim.</p></div>' +
       '<div class="md-f md-f0"><label class="md-lbl" for="md-c">Catatan internal <span class="md-s2">(opsional)</span></label><textarea class="md-inp" id="md-c" data-md="c" maxlength="500" placeholder="mis. Ambil dari Tarik Data, kirim lewat email pemohon.">' + esc(k.cat) + '</textarea></div>' +
       '<p class="md-s2">Siapkan datanya lewat <b>Review › Tarik Data</b>, lalu unggah hasilnya di sini.</p>';
   }
   /** Ringkasan proses (Diproses / Selesai): bidang terkait, tanggal selesai, catatan internal. */
   function mdInfoProses(r) {
     var k = r.proses; if (!k) return '';
-    return '<div class="md-sub">Proses</div><div class="md-tuj">' + (k.bidang ? '<b>Bidang ' + esc(k.bidang) + '</b>' : '') +
+    return '<div class="md-sub">Proses</div><div class="md-tuj">' + (r.tim && r.tim.length ? '<b>' + r.tim.map(function (t) { return esc(t.nama); }).join(' · ') + '</b>' : k.bidang ? '<b>Bidang ' + esc(k.bidang) + '</b>' : '') +
       (k.batas ? '<span class="md-s2">Selesaikan sebelum ' + esc(tglPanjang(keTanggal(k.batas))) + '</span>' : '') + (k.cat ? '<div class="md-tuj-c">' + esc(k.cat) + '</div>' : '') + '</div>';
+  }
+  /** Admin: status verifikasi tiap tim kerja di bawah berkas hasil. Tombol kirim baru muncul setelah semua tim menyetujui. */
+  function mdVerif(r) {
+    var v = r.verif, pilih = !v || MD.ubahTim;
+    if (r.kirim) return mdKirimKotak(r);
+    var setuju = v ? v.tim.filter(function (t) { return t.st === 'Disetujui'; }).length : 0;
+    var h = v ? '<div class="vd-kotak"><div class="vd-kep"><b>' + (v.st === 'Disetujui' ? '✓ Semua tim sudah menyetujui' : v.st === 'Dikembalikan' ? 'Perlu diperbaiki' : 'Menunggu verifikasi') + '</b><span class="md-s2">' + setuju + ' dari ' + v.tim.length + ' tim setuju</span></div>' + vdTimHtml(v) +
+      (pilih ? '' : '<div class="md-act-r">' + (v.st === 'Dikembalikan' ? '<button type="button" class="md-btn md-btn-sm" data-act="md-verif" data-v="ulang">Minta periksa lagi</button>' : '') + '<button type="button" class="md-btn md-btn-sm" data-act="md-verif" data-v="ubah">Ubah tim</button></div>') + '</div>' : '';
+    if (pilih) return h + '<div class="md-vf"><span class="md-lbl">Tim kerja yang datanya diminta</span>' + mdTimPilih(v || (r.tim || []).length ? MD.fm.tim : []) +
+      '<div class="md-act-r md-vd-aksi">' + (v ? '<button type="button" class="md-btn" data-act="md-verif" data-v="batal">Batal</button>' : '') + '<button type="button" class="md-btn md-btn-a" data-act="md-verif" data-v="kirim">Minta verifikasi</button></div></div>';
+    return h + (v.st === 'Disetujui' ? mdKirimKotak(r) : '');
+  }
+  /** Di bawah berkas hasil: tombol kirim, atau keterangan sudah terkirim. */
+  function mdKirimKotak(r) {
+    if (!r.hp) return '<p class="md-s2">Pemohon tidak mencantumkan nomor HP, jadi hasil tidak bisa dikirim lewat WhatsApp.</p>';
+    if (r.kirim) return '<div class="md-terkirim"><span>✓ Terkirim ke WhatsApp <b>' + esc(r.kirim.ke) + '</b><small>' + esc(r.kirim.tgl) + '</small></span><span><button type="button" class="md-btn md-btn-sm" data-act="md-wa">Kirim ulang</button> <button type="button" class="md-btn md-btn-sm" data-act="md-wa-batal">Batalkan</button></span></div>';
+    return '<button type="button" class="md-btn md-btn-a md-wa" data-act="md-wa">Kirim ke WhatsApp ' + esc(r.hp) + '</button>';
+  }
+  /** Alamat halaman Lacak untuk pemohon. Di luar situs utama (mis. /dev) memakai alamat resmi aplikasi. */
+  function alamatLacak(id) { return (API_URL ? location.origin : 'https://www.datakesprovsulbar.id') + '/#lacak=' + encodeURIComponent(id); }
+  function mdWa(r) {
+    var pesan = 'Yth. ' + r.pemohon + ',\n\nData yang Anda minta (' + r.id + ') sudah siap: ' + r.hasil.nama + '\n\nUnduh di sini:\n' + alamatLacak(r.id) + '\n\nMasukkan nomor HP ' + r.hp + ' untuk membukanya.\n\nTerima kasih.\n' + ((AppState.cfg && AppState.cfg.namaDinas) || BRAND.full);
+    openModal('Kirim ke WhatsApp', '<p style="margin:0 0 4px"><b>' + esc(r.pemohon) + '</b> · ' + esc(r.hp) + '</p><p class="muted sm" style="margin:0 0 12px">' + esc(r.hasil.nama) + ' · ' + ukuranTeks(r.hasil.ukuran || 1) + '</p>' +
+      '<div class="field"><label for="wa-pesan">Pesan</label><textarea class="input input-area" id="wa-pesan" rows="11" maxlength="1500">' + esc(pesan) + '</textarea></div>' +
+      '<p class="muted sm" style="margin:0 0 12px">WhatsApp terbuka dengan pesan ini; tekan <b>Kirim</b> di sana. Status permintaan langsung menjadi <b>Terkirim</b>.</p>' +
+      '<div class="form-actions"><a class="btn btn-primary" id="wa-buka" target="_blank" rel="noopener noreferrer" href="' + esc(waUrl(r.hp, pesan)) + '">Buka WhatsApp</a><button type="button" class="btn btn-ghost" data-act="close-modal">Batal</button></div>');
+  }
+  function waUrl(hp, teks) { return 'https://wa.me/' + String(hp).replace(/\D/g, '').replace(/^0/, '62') + '?text=' + encodeURIComponent(teks); }
+  document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'wa-pesan') { var r = MD && mdRow(MD.cur), a = $('#wa-buka'); if (r && a) a.href = waUrl(r.hp, ev.target.value); } });
+  /** WhatsApp dibuka oleh tautannya sendiri (penangan data-act melewati tautan ber-href); di sini status diubah bersamaan. */
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('#wa-buka'), r = a && MD && mdRow(MD.cur);
+    if (!r || a.getAttribute('data-klik')) return;
+    a.setAttribute('data-klik', '1'); mdWaTandai(r);
+  });
+  function mdWaTandai(r, batal) {
+    api('apiKirimHasil', [r.id, !!batal]).then(function (b) { closeModal(true); mdPakai(b, batal ? 'Tanda terkirim dibatalkan.' : 'Status diubah menjadi Terkirim.'); })
+      .catch(function (e) { closeModal(true); if (!e.handled) toast((batal ? '' : 'Status belum berubah: ') + e.message, 'err'); });
   }
   function mdHasil(r) {
     var bisa = mdAdm() && r.status === 'Diproses';
     if (!r.hasil && !bisa) return '';
     return '<div class="md-sub">Hasil</div>' + (r.hasil ? '<div class="md-file"><span class="md-file-ik">' + esc(String(r.hasil.tipe).toUpperCase().slice(0, 4)) + '</span><span class="md-file-n"><b>' + esc(r.hasil.nama) + '</b><small>' + ukuranTeks(r.hasil.ukuran || 1) + '</small></span><button type="button" class="md-btn md-btn-sm" data-act="md-unduh" data-j="hasil">Unduh</button></div>' : '') +
+      (r.hasil && mdAdm() && (r.status === 'Diproses' || r.status === 'Selesai') ? mdVerif(r) : '') +
       (bisa ? '<label class="md-unggah"><input type="file" class="md-hasil-file" hidden><span>＋ ' + (r.hasil ? 'Ganti berkas hasil' : 'Unggah hasil (Excel/PDF)') + '</span></label>' : '');
   }
   function mdAksi(r) {
     if (!mdAdm()) return '';
+    return '<button type="button" class="md-btn md-btn-h" data-act="md-hapus" data-id="' + esc(r.id) + '">' + MD_IK.s + 'Hapus</button>' + mdAksiStatus(r);
+  }
+  function mdAksiStatus(r) {
     var tolak = '<button type="button" class="md-btn" data-act="md-tolak">' + MD_IK.x + 'Tolak</button>';
     if (r.status === 'Baru') return tolak + '<button type="button" class="md-btn md-btn-a" data-act="md-proses">Mulai proses</button>';
+    if (r.status === 'Diproses' && r.hasil && !(r.verif && r.verif.st === 'Disetujui')) return tolak;   // selesai setelah PIC menyetujui
     if (r.status === 'Diproses') return tolak + '<button type="button" class="md-btn md-btn-a" data-act="md-status" data-v="Selesai">Tandai selesai</button>';
     return '<button type="button" class="md-btn" data-act="md-status" data-v="' + (r.status === 'Selesai' ? 'Diproses' : 'Baru') + '">Buka kembali</button>';
   }
   function mdRincian() {
     var r = mdRow(MD.cur); if (!r) { mdTabel(); return; }
+    if (MD.d.peran === 'verif') { vdRincian(r); return; }
     var adm = mdAdm();
     var kiri = '<section class="md-kartu"><h3 class="md-kh"><span>Detail Permintaan</span>' + mdStH(r.status) + '</h3>' +
       mdRo('Pemohon', r.pemohon) + '<div class="md-g2">' + mdRo('Instansi', r.instansi) + mdRo('Pekerjaan', r.pekerjaan) + '</div>' +
-      mdRo('Kontak', r.kontak) + (r.alamat ? mdRo('Alamat', r.alamat) : '') + mdRo('Untuk keperluan', r.tujuan, true) + mdRo('Data yang diminta', r.keb, true) +
+      mdKontak(r) + (r.alamat ? mdRo('Alamat', r.alamat) : '') + mdRo('Untuk keperluan', r.tujuan, true) + mdRo('Data yang diminta', r.keb, true) +
       '<div class="md-g3">' + mdRo('Format', r.format) + mdRo('Diterima lewat', r.terima || (r.cara ? r.cara : '')) + mdRo('Batas pemohon', r.tenggat) + '</div>' +
       (r.status === 'Ditolak' ? '<div class="md-sub">Alasan ditolak</div><div class="md-inp md-ro md-ro-tx">' + esc(r.catatan || '—') + '</div>'
         : adm && r.status === 'Baru' ? mdForm() : r.proses ? mdInfoProses(r) : (adm ? '' : '<div class="md-sub">Status</div><p class="md-s2">' + (r.status === 'Baru' ? 'Menunggu diproses admin.' : 'Sedang diproses admin.') + '</p>')) +
@@ -1502,10 +1671,11 @@
   function mdPratinjau(r) {
     if (!r.lampiran) return '<div class="md-kertas md-kertas-k">' + (r.sumber === 'Internal' ? 'Permintaan internal tidak memerlukan surat.' : 'Pemohon tidak melampirkan surat.') + '</div>';
     return '<div class="md-fileb"><span>' + esc(r.lampiran.nama) + (r.lampiran.ukuran ? ' · ' + ukuranTeks(r.lampiran.ukuran) : '') + '</span><span>' + (bisaPratinjau(r.lampiran.tipe) ? '<button type="button" class="md-btn md-btn-sm" data-act="pmt-lihat" data-id="' + esc(r.id) + '">Perbesar</button> ' : '') +
-      '<button type="button" class="md-btn md-btn-sm" data-act="md-unduh" data-j="">Unduh</button></span></div><div class="md-kertas md-surat" id="md-surat">' + (bisaPratinjau(r.lampiran.tipe) ? '<p class="md-s2">Memuat surat…</p>' : '<p class="md-s2">Berkas ' + esc(String(r.lampiran.tipe).toUpperCase()) + ' tidak bisa ditampilkan di sini. Gunakan tombol Unduh.</p>') + '</div>';
+      '<button type="button" class="md-btn md-btn-sm" data-act="md-unduh" data-j="">Unduh</button>' + (mdAdm() ? ' <button type="button" class="md-btn md-btn-sm md-btn-h" data-act="md-hapus" data-id="' + esc(r.id) + '" data-bagian="surat">Hapus surat</button>' : '') + '</span></div><div class="md-kertas md-surat" id="md-surat">' + (bisaPratinjau(r.lampiran.tipe) ? '<p class="md-s2">Memuat surat…</p>' : '<p class="md-s2">Berkas ' + esc(String(r.lampiran.tipe).toUpperCase()) + ' tidak bisa ditampilkan di sini. Gunakan tombol Unduh.</p>') + '</div>';
   }
-  function mdMuatSurat(r) {
-    if (!r.lampiran || !bisaPratinjau(r.lampiran.tipe)) return;
+  function mdMuatSurat(r, jenis) {
+    var bk = jenis ? r[jenis] : r.lampiran, kunci = jenis ? r.id + jenis + (r.verif ? r.verif.k : '') : r.id;
+    if (!bk || !bisaPratinjau(bk.tipe)) return;
     var tampil = function (b) {
       var el = $('#md-surat'); if (!el || MD.cur !== r.id) return;
       var bin = atob(b.base64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -1513,8 +1683,8 @@
       if (!b.url) b.url = URL.createObjectURL(new Blob([arr], { type: b.mime }));
       el.innerHTML = /^image\//.test(b.mime) ? '<img src="' + b.url + '" alt="' + esc(b.nama) + '">' : '<iframe src="' + b.url + '" title="' + esc(b.nama) + '"></iframe>';
     };
-    if (MD.surat[r.id]) { tampil(MD.surat[r.id]); return; }
-    api('apiUnduhLampiranPermintaan', [r.id]).then(function (b) { MD.surat[r.id] = b; tampil(b); })
+    if (MD.surat[kunci]) { tampil(MD.surat[kunci]); return; }
+    api('apiUnduhLampiranPermintaan', [r.id, jenis || '']).then(function (b) { MD.surat[kunci] = b; tampil(b); })
       .catch(function (e) { var el = $('#md-surat'); if (el && !e.handled) el.innerHTML = '<p class="md-s2">' + esc(e.message) + '</p>'; });
   }
   /** Ganti satu baris dengan hasil terbaru dari server lalu gambar ulang rincian. */
@@ -1551,13 +1721,25 @@
     if (act === 'md-buka') { mdBuka(el.getAttribute('data-id')); return; }
     if (act === 'md-back') { mdTabel(); window.scrollTo(0, 0); return; }
     if (act === 'md-ajukan') { mdAjukan(); return; }
+    if (act === 'md-hapus') { mdHapus(el.getAttribute('data-id'), el.getAttribute('data-bagian') === 'surat'); return; }
+    if (act === 'md-hapus-ya') { mdHapusYa(el); return; }
     if (!r) return;
     if (act === 'md-tolak') { var t = $('#md-tolak'); t.hidden = false; $('#md-alasan').focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (act === 'md-tolak-batal') { $('#md-tolak').hidden = true; return; }
     if (act === 'md-tolak-ya') { var al = $('#md-alasan').value.trim(), m2 = $('#md-tolak .form-msg'); if (al.length < 5) { m2.textContent = 'Tulis alasan penolakan (minimal 5 karakter).'; return; } mdKirim(el, 'apiUbahStatusPermintaan', [r.id, 'Ditolak', al], 'Permintaan ditolak.'); return; }
     if (act === 'md-proses') { var k = MD.fm; if (!k.batas) { var mp = $('#md .md-msg'); if (mp) mp.textContent = 'Isi tanggal "Selesaikan sebelum".'; var dd = $('#md-d'); if (dd) dd.focus(); return; }
-      mdKirim(el, 'apiProsesPermintaan', [{ id: r.id, batas: k.batas, bidang: k.b, catatan: k.cat }], 'Permintaan mulai diproses.'); return; }
+      mdKirim(el, 'apiProsesPermintaan', [{ id: r.id, batas: k.batas, tim: mdTimDipilih(), catatan: k.cat }], 'Permintaan mulai diproses.'); return; }
     if (act === 'md-status') { var sv = el.getAttribute('data-v'); mdKirim(el, 'apiUbahStatusPermintaan', [r.id, sv, ''], sv === 'Selesai' ? 'Permintaan ditandai selesai.' : 'Permintaan dibuka kembali.'); return; }
+    if (act === 'md-wa') { mdWa(r); return; }
+    if (act === 'vd-putus') { vdPutus(el, r); return; }
+    if (act === 'md-verif') {
+      var va = el.getAttribute('data-v');
+      if (va === 'ubah' || va === 'batal') { MD.ubahTim = va === 'ubah'; mdRincian(); return; }
+      var tm = va === 'ulang' ? r.verif.tim.map(function (t) { return t.id; }) : mdTimDipilih();
+      if (!tm.length) { $('#md .md-msg').textContent = 'Pilih minimal satu tim kerja.'; toast('Pilih minimal satu tim kerja.', 'err'); return; }
+      mdKirim(el, 'apiMintaVerifikasi', [r.id, tm], 'Verifikasi diminta ke ' + tm.length + ' tim kerja.'); return;
+    }
+    if (act === 'md-wa-batal') { el.disabled = true; mdWaTandai(r, true); return; }
     if (act === 'md-unduh') { var j = el.getAttribute('data-j'), lb = el.textContent; el.disabled = true; el.textContent = 'Menyiapkan…';
       api('apiUnduhLampiranPermintaan', [r.id, j]).then(function (b) { unduhB64(b.nama, b.base64, b.mime); }).catch(function (e) { if (!e.handled) toast(e.message, 'err'); }).then(function () { el.disabled = false; el.textContent = lb; }); }
   }
@@ -1574,7 +1756,7 @@
       fr.readAsDataURL(file); return true;
     }
     var k = t.getAttribute('data-md'); if (!k) return false;
-    if (k === 'b') MD.fm.b = t.value; if (k === 'd') MD.fm.batas = t.value; if (k === 'c') MD.fm.cat = t.value;
+    if (k === 'd') MD.fm.batas = t.value; if (k === 'c') MD.fm.cat = t.value;
     return true;
   }
 
@@ -3016,7 +3198,7 @@
       case 'theme': window.DkTheme.next(); break;
       case 'reload': navigateTo(AppState.page, AppState.params); break;
       case 'minta-salin': if (MINTA_D) salinTeks(MINTA_D.id); break;
-      case 'minta-lacak': landShow('lacak'); if (MINTA_D) { $('#lk-id').value = MINTA_D.id; $('#lk-kontak').value = MINTA_D.kontak; } break;
+      case 'minta-lacak': landShow('lacak'); if (MINTA_D) { $('#lk-id').value = MINTA_D.id; $('#lk-kontak').value = MINTA_D.hp; } break;
       case 'tbl-csv': case 'tbl-xls': tabelAksi(act, el); break;
       case 'kinerja-migrasi':
         openModal('Pindahkan Monev Kinerja ke master indikator', '<ol class="langkah"><li>Seluruh spreadsheet di-backup dulu (folder Backup DKPPKB Intelligence).</li><li>Setiap IK (IKM-xxx) ditambahkan ke sheet Indikator dengan ID yang sama.</li><li>Target per triwulan disalin ke sheet Target, realisasi ke sheet Isian.</li></ol>' +
@@ -3231,7 +3413,8 @@
           .catch(function (e) { if (!e.handled) toast(e.message, 'err'); }).then(function () { el.disabled = false; el.textContent = ll; });
         break;
       }
-      case 'md-tab': case 'md-buka': case 'md-back': case 'md-ajukan': case 'md-tolak': case 'md-tolak-batal': case 'md-tolak-ya': case 'md-proses': case 'md-status': case 'md-unduh': mdAksiKlik(el, act); break;
+      case 'md-tab': case 'md-buka': case 'md-back': case 'md-ajukan': case 'md-tolak': case 'md-tolak-batal': case 'md-tolak-ya': case 'md-proses': case 'md-status': case 'md-unduh': case 'md-hapus': case 'md-hapus-ya': case 'md-wa': case 'md-wa-batal': case 'md-verif': case 'vd-putus': mdAksiKlik(el, act); break;
+      case 'lk-unduh': lacakUnduh(el); break;
       case 'pmt-lihat': {
         var lp = el.textContent; el.disabled = true; el.textContent = 'Membuka…';
         api('apiUnduhLampiranPermintaan', [el.getAttribute('data-id')]).then(pratinjauB64)
@@ -3657,7 +3840,7 @@
         try { localStorage.setItem('dkppkb_merek', JSON.stringify(r.data)); localStorage.setItem('dkppkb_merek_t', String(Date.now())); } catch (e) { }
       }).catch(function () { });
       var tk = null; try { tk = sessionStorage.getItem(SESI_KEY); } catch (e) { }
-      if (tk) pulihSesi(tk);
+      if (tk) pulihSesi(tk); else lacakDariTautan();
     }
   }
   /** Pulihkan sesi setelah refresh: tampilkan pemuat (bukan halaman login), ulangi bila koneksi lambat, dan hanya keluar bila server menyatakan sesi habis. */

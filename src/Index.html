@@ -114,10 +114,13 @@
             <div class="field"><label for="mt-inst">Instansi / asal *</label><input class="input" id="mt-inst" name="instansi" type="text" maxlength="100" autocomplete="organization" required></div>
           </div>
           <div class="field-row">
-            <div class="field"><label for="mt-kerja">Pekerjaan</label><input class="input" id="mt-kerja" name="pekerjaan" type="text" maxlength="80" autocomplete="organization-title"></div>
-            <div class="field"><label for="mt-kontak">Email atau WhatsApp *</label><input class="input" id="mt-kontak" name="kontak" type="text" maxlength="80" autocomplete="off" required></div>
+            <div class="field"><label for="mt-hp">Nomor HP / WhatsApp *</label><input class="input" id="mt-hp" name="hp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="0812 3456 7890" required></div>
+            <div class="field"><label for="mt-email">Email <span id="mt-email-w">*</span></label><input class="input" id="mt-email" name="email" type="email" inputmode="email" maxlength="100" autocomplete="email" placeholder="nama@contoh.com"></div>
           </div>
-          <div class="field"><label for="mt-alamat">Alamat</label><input class="input" id="mt-alamat" name="alamat" type="text" maxlength="200" autocomplete="street-address"></div>
+          <div class="field-row">
+            <div class="field"><label for="mt-kerja">Pekerjaan</label><input class="input" id="mt-kerja" name="pekerjaan" type="text" maxlength="80" autocomplete="organization-title"></div>
+            <div class="field"><label for="mt-alamat">Alamat</label><input class="input" id="mt-alamat" name="alamat" type="text" maxlength="200" autocomplete="street-address"></div>
+          </div>
           <div class="field"><label for="mt-keb">Data yang diminta *</label><textarea class="input input-area" id="mt-keb" name="kebutuhan" maxlength="1000" rows="4" placeholder="Contoh: capaian indikator SPM per kabupaten tahun 2026 untuk bahan musrenbang" required></textarea></div>
           <div class="field"><label for="mt-tujuan">Tujuan penggunaan data *</label><textarea class="input input-area" id="mt-tujuan" name="tujuan" maxlength="500" rows="2" placeholder="Contoh: bahan penelitian, perencanaan program, laporan instansi" required></textarea></div>
           <fieldset class="field"><legend>Cara memperoleh</legend><div class="opt-row">
@@ -126,6 +129,7 @@
             <label><input type="checkbox" name="cara" value="Salinan elektronik" checked> Salinan elektronik</label></div></fieldset>
           <fieldset class="field"><legend>Cara menerima salinan</legend><div class="opt-row">
             <label><input type="radio" name="terima" value="Diambil langsung"> Diambil langsung</label>
+            <label><input type="radio" name="terima" value="WhatsApp"> WhatsApp</label>
             <label><input type="radio" name="terima" value="Email" checked> Email</label>
             <label><input type="radio" name="terima" value="Pos / kurir"> Pos / kurir</label></div></fieldset>
           <div class="field-row">
@@ -161,10 +165,10 @@
         <button type="button" role="tab" class="mt-tab mt-lacak" data-land="lacak" aria-selected="true"><span class="ic" aria-hidden="true">manage_search</span><span><b>Lacak status</b><small>Sudah punya nomor PD-…</small></span></button>
       </div>
       <h2 id="land-lacak-h" class="h2 flat">Lacak Permintaan</h2>
-      <p class="muted sm" style="margin:0 0 14px">Masukkan nomor permintaan (PD-…) dari tanda terima, dan email/WhatsApp yang Anda pakai saat mengajukan.</p>
+      <p class="muted sm" style="margin:0 0 14px">Masukkan nomor permintaan (PD-…) dari tanda terima, dan nomor HP atau email yang Anda pakai saat mengajukan.</p>
       <form id="form-lacak" class="lk-form" novalidate>
         <div class="field"><label for="lk-id">Nomor permintaan</label><input class="input" id="lk-id" name="id" type="text" maxlength="40" autocomplete="off" placeholder="PD-…" required></div>
-        <div class="field"><label for="lk-kontak">Email atau WhatsApp</label><input class="input" id="lk-kontak" name="kontak" type="text" maxlength="80" autocomplete="off" required></div>
+        <div class="field"><label for="lk-kontak">Nomor HP atau email</label><input class="input" id="lk-kontak" name="kontak" type="text" maxlength="80" autocomplete="off" required></div>
         <button class="btn btn-primary" type="submit" id="lk-btn">Lacak</button>
       </form>
       <p class="form-msg" id="lk-msg" role="alert"></p>
