@@ -2035,7 +2035,9 @@ html #view-login.login-wrap{background:linear-gradient(180deg,#09606d 0.0%,#095f
 .fi-ter{font-size:12.5px;color:var(--tx2)}
 .fi-ter .ssg-ter{min-width:0;font-size:12.5px}
 .fi-sp{flex:1}
-.fi-aksi .ssg-ct{position:static}
+.fi-cl{display:block;margin-top:14px}.fi-cl>span{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700}.fi-cl small{font-weight:500;color:var(--tx2)}
+#view-app .fi-cat{display:block;width:100%;min-height:76px;padding:8px 12px;border-radius:8px;font:inherit;font-size:13px;line-height:1.5;resize:vertical}
+#view-app .fi-cat.chg{border-color:var(--rp,#0a7f8c)}
 @media (max-width:900px){.fi-wrap{grid-template-columns:minmax(0,1fr)}.fi-list{max-height:230px;min-height:0;border-right:0;border-bottom:1px solid var(--bd)}.fi-row{grid-template-columns:30px minmax(80px,1fr) minmax(80px,1fr) minmax(80px,1fr)}.ssg-fi .fi-row .ssg-ub .ssg-cap{grid-column:3/5;grid-row:2;text-align:right}}
 @media (prefers-reduced-motion:reduce){.fi-kanan.fi-masuk{animation:none}}
 /* Review: Tabel kabupaten (gaya tabel rekap: kepala polos dengan tanda urut, baris berselang, total tebal) */
@@ -2047,30 +2049,29 @@ html #view-login.login-wrap{background:linear-gradient(180deg,#09606d 0.0%,#095f
 .rvt-kep b{font-size:14px}
 .rvt-sp{flex:1}
 .rvt-wrap{overflow:auto;max-height:calc(100vh - 260px)}
-table.rvt{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}
-.rvt th,.rvt td{padding:11px 14px;border-bottom:1px solid var(--bd);white-space:nowrap;text-align:left;background:var(--card)}
-.rvt thead th{position:sticky;top:0;z-index:2;font-size:12.5px;font-weight:700;color:var(--tx);vertical-align:bottom;white-space:normal;line-height:1.35}
-.rvt thead tr.rvt-sub th{top:var(--rvt-h1,44px);font-weight:600;color:var(--tx2)}
-.rvt th.rvt-g{text-align:center;border-left:1px solid var(--bd);font-size:12px;color:#0a7f8c;padding:9px 10px;max-width:240px}
-:root[data-theme="dark"] .rvt th.rvt-g{color:#4cc3cf}
-.rvt th.rvt-g small{display:block;font-weight:500;color:var(--mute);font-size:11px}
-.rvt th.rvt-k{cursor:pointer;user-select:none;min-width:92px}
-.rvt th.rvt-k:hover{color:#0a7f8c}
-.rvt-ar{display:inline-flex;flex-direction:column;margin-left:6px;vertical-align:middle;line-height:6px;font-size:8px;color:var(--mute2)}
-.rvt-ar i{font-style:normal}
-.rvt th.naik .rvt-ar i:first-child,.rvt th.turun .rvt-ar i:last-child{color:#0a7f8c}
-.rvt .rvt-a{border-left:1px solid var(--bd)}
-.rvt .rvt-w{position:sticky;left:0;z-index:1;min-width:150px;font-weight:600;box-shadow:1px 0 0 var(--bd)}
+table.rvt{table-layout:fixed;min-width:920px;border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+.rvt th,.rvt td{padding:8px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;text-align:right;background:var(--card);vertical-align:middle}
+.rvt tbody tr:last-child td{border-bottom:0}
+.rvt thead th{position:sticky;top:0;z-index:2;font-size:12.5px;font-weight:600;color:var(--tx2);background:var(--rail)}
+.rvt-k button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.rvt-k button:hover,.rvt-k button.on{color:#0a7f8c}
+:root[data-theme="dark"] .rvt-k button:hover,:root[data-theme="dark"] .rvt-k button.on{color:#4cc3cf}
+.rvt thead th.rvt-k{white-space:normal;line-height:1.3}.rvt-k button{text-align:right}
+.rvt .rvt-w{position:sticky;left:0;z-index:1;width:27%;white-space:normal;text-align:left;padding-right:30px}
 .rvt thead .rvt-w{z-index:3}
-.rvt .rvt-no{width:44px;color:var(--mute)}
-.rvt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--rail) 70%,var(--card))}
-.rvt tbody tr:hover td{background:color-mix(in srgb,#0a7f8c 6%,var(--card))}
-.rvt td.rvt-n{font-variant-numeric:tabular-nums}
-.rvt td.rvt-kos{color:var(--mute)}
-.rvt td.rvt-lo,.rvt-ket .rvt-lo{color:var(--o-d);font-weight:600}
-.rvt tfoot td{position:sticky;bottom:0;z-index:1;font-weight:700;border-top:2px solid var(--mute2);border-bottom:0}
-.rvt tfoot td.rvt-w{z-index:2}
-.rvt-ket{padding:10px 14px;margin:0;border-top:1px solid var(--bd)}
+.rvt-nm{display:block;font-size:13.5px;font-weight:600;line-height:1.35}
+.rvt-w small{display:block;color:var(--tx2);font-size:12px}
+.rvt-v{display:block;font-size:14px}
+.rvt{--rv-p:#e3f2f4;--rv-ph:#d3eaed}:root[data-theme="dark"] .rvt{--rv-p:#1b363c;--rv-ph:#21434a}
+.rvt td.rvt-p{background:var(--rv-p)}.rvt-p .rvt-v{font-weight:700}
+.rvt thead th.rvt-p{background:var(--rv-ph);color:var(--tx)}
+.rvt tbody tr:hover td{background:color-mix(in srgb,#0a7f8c 5%,var(--card))}.rvt tbody tr:hover td.rvt-p{background:var(--rv-ph)}
+.rvt-kos{color:var(--mute);font-size:12px}
+.rvt-d{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:600;line-height:1.3}
+.rvt-d svg{width:7px;height:7px;fill:currentColor;flex:none}
+.rvt-d.hj{color:#157a3c}.rvt-d.mr{color:#c62828}.rvt-d.nt{color:var(--tx2);font-weight:400}
+:root[data-theme="dark"] .rvt-d.hj{color:#5fd08a}:root[data-theme="dark"] .rvt-d.mr{color:#ff8a80}
+.rvt-ket{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:10px 14px;margin:0;border-top:1px solid var(--bd)}
 /* Review Tabel kabupaten: pemilih indikator */
 .rvp{position:relative}
 .rvp-btn{height:31px;padding:0 12px;border:1px solid var(--mute2);border-radius:8px;background:var(--card);color:var(--tx2);font:inherit;font-size:12.5px;cursor:pointer}
@@ -2089,10 +2090,10 @@ table.rvt{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13p
 .rvp-it:hover{background:var(--rail)}
 .rvp-it input{margin-top:2px;accent-color:#0a7f8c}
 .rvp-kaki{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--bd)}
-.rvt th.rvt-g{position:sticky;padding-right:24px}
 .rvt-x{position:absolute;top:6px;right:6px;width:20px;height:20px;border:0;border-radius:6px;background:none;color:var(--mute);font-size:15px;line-height:20px;cursor:pointer;opacity:0;transition:opacity .15s}
-.rvt th.rvt-g:hover .rvt-x,.rvt-x:focus-visible{opacity:1}
+.rvt tr:hover .rvt-x,.rvt-x:focus-visible{opacity:1}
 .rvt-x:hover{background:var(--rail);color:var(--tx)}
+@media (max-width:760px){table.rvt{min-width:836px}.rvt .rvt-w{width:150px;padding-right:10px}.rvt-x{display:none}.rvt th,.rvt td{padding:8px 10px}}
 /* tanggapan seketika saat ditekan */
 #view-app .btn:active,#view-app .fi-it:active,#view-app .per-seg button:active,#view-app [data-nav]:active{transform:scale(.97);transition:transform .06s}
 /* Halaman awal: popup Login / Minta Data turun dari tombol kanan atas */
@@ -2172,4 +2173,15 @@ a.btn{text-decoration:none}
 .sidebar .ik-m .b,:root[data-theme="dark"] .ik-m .b{stroke:var(--il)}
 .bn .ik-m{width:24px;height:24px;box-sizing:content-box;padding:2px 16px;border-radius:9999px}
 .bn.active .ik-m{background:var(--p-l)}
+.rv-hint{display:block;font-weight:400;color:var(--tx2);margin-top:1px}
+.td-t th.r,.pr th.r,.pr td.r{text-align:right}
+.tf-ikut{margin:0 0 14px;color:var(--tx2);font-size:13px}
+.tf-pil{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tf-p{border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit}
+.tf-p svg{width:28px;height:28px;margin-bottom:3px;fill:none;stroke:var(--tx2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tf-p small{color:var(--tx2);font-size:12px}
+.td-modal{--tf:#0a7f8c;--tf-t:#fff}:root[data-theme="dark"] .td-modal{--tf:#4cc3cf;--tf-t:#06262b}
+.tf-p:hover,.tf-p.on{border-color:var(--tf)}.tf-p.on{background:color-mix(in srgb,var(--tf) 11%,var(--card))}.tf-p.on svg{stroke:var(--tf)}
+.tf-p:focus-visible,.tf-ok.btn:focus-visible{outline:2px solid var(--tf);outline-offset:2px;box-shadow:none}
+.tf-ok.btn,.tf-ok.btn:hover{width:100%;justify-content:center;background:var(--tf);border-color:var(--tf);color:var(--tf-t)}.tf-ok.btn:hover{filter:brightness(.93)}
 </style>

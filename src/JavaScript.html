@@ -815,7 +815,7 @@
   }
   function navigateTo(page, params, opts) {
     if (!AppState.sessionToken) return Promise.resolve();
-    if (ssgKotor() && !confirm('Ada angka yang belum disimpan. Tinggalkan halaman ini?')) return Promise.resolve();
+    if (ssgKotor() && !confirm('Ada isian yang belum disimpan. Tinggalkan halaman ini?')) return Promise.resolve();
     params = params || {};
     var my = ++AppState.req;
     if (!(opts && (opts.keep || opts.back || opts.redirect)) && AppState.rendered && (page !== AppState.page || JSON.stringify(params) !== JSON.stringify(AppState.params))) {
@@ -2333,6 +2333,7 @@
   var TD = null;
   var TD_TPL = [['semua', 'Semua indikator', 'Seluruh baris periode ini'], ['bawah', 'Di bawah target', 'Hanya yang belum capai target'], ['peringkat', 'Peringkat kabupaten', 'Rata-rata capaian per kabupaten']];
   function tarikBuka() {
+    if ((lxMeta() || {}).jenis === 'dp') { tarikReview(); return; }
     var T = tarikIsi(), td = $('#tarik-data'); if (!T || !td) return;
     TD = { kode: td.getAttribute('data-kode'), T: T, tpl: 'semua', g: '', q: '', sembunyi: {}, pilih: {} };
     var rv = $$('#app-container tr.dsb-row'), tampil = rv.filter(function (tr) { return !tr.hidden; });
@@ -2342,6 +2343,60 @@
       '<button type="button" class="btn btn-primary btn-sm" data-act="tarik2" data-format="csv"><span class="ic" aria-hidden="true">download</span>Unduh Excel</button></span></div>', true);
     var md = $('#modal-root .modal'); if (md) { md.style.maxWidth = '1080px'; md.classList.add('td-modal'); }
     tdKiri(); tdGambar();
+  }
+  /** Menu Review: yang ditarik = yang sedang tampil (periode, wilayah, saringan, atau indikator terpilih), jadi tidak ada pilihan ulang. */
+  function tarikReview() {
+    var H = $('.rv-tabel:not([hidden])', $('#app-container')) ? trTabel() : trGrafik();
+    if (!H.baris.length) { toast(H.kosong, 'err'); return; }
+    TD = { tpl: 'review', H: H };
+    var ik = { csv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M4 9.5h16M4 14.5h16M10 4.5v15"/></svg>',
+      pdf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8zM14 3.5V8h4.5M9 13h6M9 16.5h4"/></svg>' };
+    var pil = function (f, l, k, on) { return '<button type="button" class="tf-p' + (on ? ' on' : '') + '" data-act="td-fmt" data-v="' + f + '" aria-pressed="' + !!on + '">' + ik[f] + '<b>' + l + '</b><small>' + k + '</small></button>'; };
+    openModal('Tarik Data', '<p class="tf-ikut">' + esc([H.jenis].concat(H.ikut).join(' · ')) + '</p>' +
+      '<div class="tf-pil" role="group" aria-label="Format berkas">' + pil('csv', 'Excel', 'untuk diolah lagi', true) + pil('pdf', 'PDF', 'berkop, siap cetak') + '</div>' +
+      '<button type="button" class="btn btn-primary tf-ok" data-act="tarik2" data-format="csv"><span class="ic" aria-hidden="true">download</span><span class="tf-l">Unduh Excel</span></button>', true);
+    var md = $('#modal-root .modal'); if (md) { md.style.maxWidth = '400px'; md.classList.add('td-modal'); }
+  }
+  /** Review Grafik: baris yang lolos saringan; kolom kabupaten ikut bila wilayahnya Provinsi. */
+  function trGrafik() {
+    var root = $('#app-container'), M = rvMeta(), T = tarikIsi(), byId = {}, kI = [], ikut = [M.label, M.kab || 'Provinsi (rekap)'];
+    if (T) { T.baris.forEach(function (b) { byId[b.id] = b; }); if (!M.kab) (T.kk || []).forEach(function (k, i) { if (k === 'kab') kI.push(i); }); }
+    $$('.dsb-sel', root).forEach(function (s) { if (s.value) ikut.push(s.options[s.selectedIndex].text); });
+    var q = String(($('.dsb-cari', root) || {}).value || '').trim(); if (q) ikut.push('Cari: ' + q);
+    var judul = ['Review Grafik'].concat(ikut).join(' · ');
+    var kolom = ['No', 'Indikator', 'Kelompok', 'Bidang', 'Target', M.kab ? 'Capaian ' + M.kab : 'Capaian'].concat(kI.map(function (i) { return T.kolom[i]; }));
+    var baris = $$('tr.dsb-row', root).filter(function (tr) { return !tr.hidden; }).map(function (tr, n) {
+      var b = byId[tr.getAttribute('data-id')], v = $('td:last-child b', tr);
+      var nama = Array.prototype.filter.call($('.dsb-nm', tr).childNodes, function (x) { return x.nodeType === 3; }).map(function (x) { return x.nodeValue; }).join('').trim();   // tanpa label "angka provinsi"
+      return { sel: [n + 1, nama, tr.getAttribute('data-prog'), tr.getAttribute('data-bidang'), $('.dsb-tg', tr).textContent.trim(), v ? v.textContent.trim() : ''].concat(kI.map(function (i) { return b ? b.sel[i] : ''; })) };
+    });
+    ikut.push(baris.length + ' indikator');
+    return { jenis: 'Review Grafik', judul: judul, ikut: ikut, kolom: kolom, baris: baris, jumlah: baris.length + ' indikator', kosong: 'Tidak ada indikator yang cocok dengan saringan.',
+      tabel: ['<thead><tr>' + kolom.map(function (k, i) { return '<th' + (i > 4 ? ' class="r"' : '') + '>' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' + baris.map(function (b) { return trBaris(b.sel); }).join('') + '</tbody>'] };
+  }
+  function trBaris(sel) { return '<tr>' + sel.map(function (v, i) { return '<td' + (i && /^-?[\d.]+(,\d+)?%?$/.test(String(v)) ? ' class="r"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }
+  /** Review Tabel: indikator, urutan, dan angka kecilnya sama dengan di layar. Excel memisahkan angka kecil ke kolom sendiri agar bisa dihitung. */
+  function trTabel() {
+    var M = rvMeta(), R = rvHitung(), D = RVT.data, np = D.kab.length, angka = RVT.mode === 'angka', banding = !angka && !!D.lalu;
+    var polos = function (v) { return v === null || v === undefined ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2, useGrouping: false }); };
+    var kolom = ['No', 'Indikator', 'Target'].concat(R.kolom);
+    if (angka) R.kolom.forEach(function (k) { kolom.push(k + ' - realisasi', k + ' - sasaran'); });
+    if (banding) R.kolom.forEach(function (k) { kolom.push(k + ' - perubahan dari ' + D.lalu); });
+    var baris = R.ind.map(function (x, n) {
+      var s = [n + 1, x.i.n, x.target].concat(x.sel.map(function (o) { return o ? polos(o.v) : ''; }));
+      if (angka) x.sel.forEach(function (o) { s.push(o ? polos(o.r) : '', o ? polos(o.s) : ''); });
+      if (banding) x.sel.forEach(function (o) { s.push(o ? polos(o.d) : ''); });
+      return { sel: s };
+    });
+    var kecil = function (o) { return angka ? (o.r !== null && o.r !== undefined ? fmtNum(o.r) + ' / ' + fmtNum(o.s) : '') : o.d === null ? '' : o.d ? (o.d > 0 ? '▲ ' : '▼ ') + o.dt : 'tetap'; };
+    var warna = { hj: '#157a3c', mr: '#c62828', nt: '#52666d' };
+    return { jenis: 'Review Tabel', judul: 'Review Tabel · ' + M.label, ikut: [M.label, R.ind.length + ' indikator', angka ? 'Realisasi / sasaran' : D.lalu ? 'Naik turun dari ' + D.lalu : 'Capaian'],
+      jumlah: R.ind.length + ' indikator' + (banding ? ' · dibanding ' + D.lalu : angka ? ' · angka kecil: realisasi / sasaran' : ''), kosong: 'Belum ada indikator yang dipilih di Review Tabel.', kolom: kolom, baris: baris,
+      tabel: ['<thead><tr><th>No</th><th>Indikator</th><th>Target</th>' + R.kolom.map(function (k) { return '<th class="r">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' + R.ind.map(function (x, n) {
+        return '<tr style="break-inside:avoid"><td>' + (n + 1) + '</td><td>' + esc(x.i.n) + '</td><td>' + esc(x.target) + '</td>' + x.sel.map(function (o, m) {
+          if (!o) return '<td class="r"></td>'; var k = kecil(o);
+          return '<td class="r">' + (m === np ? '<b>' + o.t + '</b>' : o.t) + (k ? '<br><small style="color:' + (angka ? warna.nt : warna[o.k] || warna.nt) + '">' + k + '</small>' : '') + '</td>';
+        }).join('') + '</tr>'; }).join('') + '</tbody>'] };
   }
   function tdKiri() {
     var T = TD.T, kiri = $('#modal-body .td-kiri'); if (!kiri) return;
@@ -2384,6 +2439,10 @@
   function tdAksi(el, act) {
     if (!TD) return;
     var v = el.getAttribute('data-v');
+    if (act === 'td-fmt') {
+      $$('#modal-body .tf-p').forEach(function (x) { x.classList.toggle('on', x === el); x.setAttribute('aria-pressed', String(x === el)); });
+      $('#modal-body .tf-ok').setAttribute('data-format', v); $('#modal-body .tf-l').textContent = v === 'pdf' ? 'Unduh PDF' : 'Unduh Excel'; return;
+    }
     if (act === 'td-tpl') { TD.tpl = v; if (v !== 'bawah' && v !== 'peringkat') { TD.g = ''; TD.q = ''; TD.pilih = {}; } tdKiri(); tdGambar(); return; }
     if (act === 'td-g') { TD.g = v; $$('#modal-body .td-chip').forEach(function (c) { c.classList.toggle('on', c === el); }); tdGambar(); return; }
     if (act === 'td-tw') {
@@ -2412,7 +2471,7 @@
   }
   function tarikUnduh(fmt) {
     if (!TD) return;
-    var H = tdHasil(); if (!H.baris.length) { toast('Tidak ada baris yang dipilih.', 'err'); return; }
+    var H = TD.H || tdHasil(); if (!H.baris.length) { toast('Tidak ada baris yang dipilih.', 'err'); return; }
     var nama = 'Tarik Data ' + H.judul;
     api('apiCatatTarik', [{ format: fmt, judul: H.judul, jumlah: H.baris.length }]).catch(function () { });   // catatan Log Aktivitas; unduhan tetap jalan bila gagal
     if (fmt === 'csv') {
@@ -2423,7 +2482,7 @@
       toast(H.baris.length + ' baris diunduh.', 'ok');
       return;
     }
-    cetakHtml('<style>@page{size:A4 landscape;margin:10mm}</style>' + kopHtml() + '<h1>' + esc(('Tarik Data · ' + H.judul).toUpperCase()) + '</h1><div class="sub">' + H.baris.length + (TD.tpl === 'peringkat' ? ' kabupaten' : ' indikator') + ' · dicetak ' + esc(tglPanjang(new Date())) + '</div>' + tarikTabel({ kolom: H.kolom }, H.baris));
+    cetakHtml('<style>@page{size:A4 landscape;margin:10mm}</style>' + kopHtml() + '<h1>' + esc(('Tarik Data · ' + H.judul).toUpperCase()) + '</h1><div class="sub">' + (H.jumlah || H.baris.length + (TD.tpl === 'peringkat' ? ' kabupaten' : ' indikator')) + ' · dicetak ' + esc(tglPanjang(new Date())) + '</div>' + (H.tabel ? H.tabel.map(function (t) { return '<table>' + t + '</table>'; }).join('<br>') : tarikTabel({ kolom: H.kolom }, H.baris)));
   }
 
   /* ---------- bukti dukung SPBE: unggah dan hapus berkas tanpa memuat ulang lembar (isian yang belum disimpan tetap ada) ---------- */
@@ -2607,7 +2666,7 @@
   function ssgMeta() { var el = $('#ssg-meta'); try { return el ? JSON.parse(el.getAttribute('data-json')) : null; } catch (e) { return null; } }
   function ssgBaris() { return $$('form.ssg-form tbody tr[data-ind]').map(function (tr) { return $$('.ssg-in', tr); }); }
   function ssgKotak(ind, kab, f) { return $('#form-ssg tr[data-ind="' + ind + '"] .ssg-in[data-kab="' + kab + '"][data-f="' + f + '"]'); }
-  function ssgKotor() { return !!$('form.ssg-form .ssg-in.chg, #form-lbr .lbr-in.chg'); }
+  function ssgKotor() { return !!$('form.ssg-form .ssg-in.chg, form.ssg-form .fi-cat.chg, #form-lbr .lbr-in.chg'); }
   function ssgCek(inp) {
     if (!inp.hasAttribute('data-t')) inp.setAttribute('data-t', inp.title || '');
     var v = angkaKab(inp.value), bad = isNaN(v), pesan = 'Bukan angka', pendekB = 'bukan angka', tr = inp.closest('tr'), akum = tr.getAttribute('data-akum') || 'persentase', warn = '', pendek = '';
@@ -2745,13 +2804,14 @@
   function ssgHitungSemua(awal) { $$('form.ssg-form tbody tr[data-ind]').forEach(function (tr) { ssgHitung(tr, awal); }); ssgProg(); }
   function ssgStatus() {
     var f = $('form.ssg-form'); if (!f) return;
-    var n = $$('.ssg-in.chg', f).length, b = $$('.ssg-in.bad', f).length, w = $$('.ssg-in.warn.chg', f).length, st = $('.ssg-st', f);
+    var n = $$('.ssg-in.chg, .fi-cat.chg', f).length, b = $$('.ssg-in.bad', f).length, w = $$('.ssg-in.warn.chg', f).length, st = $('.ssg-st', f);
     if (st) { st.textContent = b ? b + ' kotak perlu diperbaiki' + (n ? ' · ' + n + ' kotak diubah, belum disimpan' : '') : n ? n + ' kotak diubah, belum disimpan' + (w ? ' · ' + w + ' perlu diperiksa (kuning)' : '') : 'Belum ada perubahan'; st.classList.toggle('err', !!b); }
     var bt = $('[data-act=ssg-batal]', f), sv = $('button[type=submit]', f);
     if (bt) bt.disabled = !n; if (sv) sv.disabled = !n || !!b;
   }
   function ssgBatal() {
     $$('form.ssg-form .ssg-in').forEach(function (i) { i.value = i.getAttribute('data-o'); i.classList.remove('chg', 'bad', 'warn'); i.removeAttribute('data-wk'); if (i.hasAttribute('data-t')) i.title = i.getAttribute('data-t'); });
+    $$('form.ssg-form .fi-cat').forEach(function (i) { i.value = i.getAttribute('data-o'); i.classList.remove('chg'); });
     ssgHitungSemua(true); ssgStatus();
   }
   function ssgPindah(inp, arah) {
@@ -2944,10 +3004,12 @@
     if (SSG_KIRIM) { SSG_ULANG = 1; return; }   // sedang menyimpan: kirim lagi setelah selesai
     var data = [], kirim = [];
     $$('tbody tr[data-ind]', f).forEach(function (tr) {
-      if (!$('.ssg-in.chg', tr)) return;
-      var per = {};
+      if (!$('.ssg-in.chg, .fi-cat.chg', tr)) return;
+      var per = {}, ct = $('.fi-cat.chg', tr);
       $$('.ssg-in', tr).forEach(function (i) { var k = i.getAttribute('data-kab'); (per[k] = per[k] || { kab: k })[i.getAttribute('data-f')] = i.value; kirim.push([i, i.value.trim()]); });
-      data.push({ indikatorId: tr.getAttribute('data-ind'), rows: Object.keys(per).map(function (k) { return per[k]; }) });
+      var o = { indikatorId: tr.getAttribute('data-ind'), rows: Object.keys(per).map(function (k) { return per[k]; }) };
+      if (ct) { o.catatan = ct.value.trim(); kirim.push([ct, o.catatan]); }   // catatan hanya dikirim bila diubah
+      data.push(o);
     });
     if (!data.length) return;
     var btn = $('button[type=submit]', f), st = $('.ssg-st', f); SSG_KIRIM = 1;
@@ -3085,15 +3147,15 @@
     });
     $('.dsb-kosong', root).hidden = z > 0;
   }
-  /* ---------- Review: Tabel kabupaten (baris = kabupaten, kolom = indikator satu kelompok) ---------- */
-  var RVT = { urut: null, arah: -1, mode: 'angka', data: null, pilih: null, buka: false, cari: '' };
+  /* ---------- Review Tabel (baris = indikator terpilih, kolom = kabupaten dan provinsi) ---------- */
+  var RVT = { urut: null, mode: 'persen', data: null, pilih: null, buka: false, cari: '' };
   function rvData() { var el = $('#rv-tabel-data'); if (!el) return null; try { return JSON.parse(el.getAttribute('data-json')); } catch (e) { return null; } }
   function rvMulai() {
     RVT.data = rvData(); RVT.urut = null; RVT.buka = false; if (!RVT.data) return;
     var ada = {}; RVT.data.ind.forEach(function (i) { ada[i.id] = 1; });
     var p = null; try { p = JSON.parse(sessionStorage.getItem('dkppkb_rvt_pilih') || 'null'); } catch (e) { }
     RVT.pilih = (p || []).filter(function (id) { return ada[id]; });
-    if (!RVT.pilih.length) RVT.pilih = RVT.data.ind.filter(function (i) { return i.d; }).slice(0, 3).map(function (i) { return i.id; });
+    if (!RVT.pilih.length) RVT.pilih = RVT.data.ind.filter(function (i) { return i.d; }).sort(function (a, b) { return (a.pv[2] === null) - (b.pv[2] === null); }).slice(0, 10).map(function (i) { return i.id; });
     var v = 'daftar'; try { v = sessionStorage.getItem('dkppkb_rvt') || 'daftar'; } catch (e) { }
     rvTampil(v);
   }
@@ -3104,8 +3166,9 @@
     $$('[data-rvt]', root).forEach(function (b) { var on = b.getAttribute('data-rvt') === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     var kart = $('.dsb-card', root), ket = $('.dsb-ket', root), kb = $('.rv-kab', root);
     if (kart) kart.hidden = tabel; if (ket) ket.hidden = tabel;
-    // saringan daftar tidak dipakai Tabel kabupaten: disembunyikan tanpa mengubah tata letak, jadi tombol dan tabel tidak bergeser
+    // saringan daftar tidak dipakai Review Tabel: disembunyikan tanpa mengubah tata letak, jadi tombol dan tabel tidak bergeser
     [kb].concat($$('.dsb-alat .dsb-sel, .dsb-alat .dsb-cari', root)).forEach(function (x) { if (!x) return; x.hidden = false; x.style.visibility = tabel ? 'hidden' : ''; x.tabIndex = tabel ? -1 : 0; x.setAttribute('aria-hidden', String(tabel)); });
+    var jd = $('.page-head .h1', root); if (jd) jd.textContent = tabel ? 'Review Tabel' : 'Review Grafik';
     bx.hidden = !tabel; if (tabel) rvTabel();
   }
   /** Daftar indikator di pemilih (dikelompokkan, bisa dicari); digambar ulang tanpa menutup jendela pemilih. */
@@ -3119,54 +3182,72 @@
     });
     return h || '<p class="muted sm" style="padding:10px 12px">Tidak ada indikator yang cocok.</p>';
   }
+  var RV_PENDEK = { 'Polewali Mandar': 'Polman', 'Mamuju Tengah': 'Mateng' };   // judul kolom di layar; berkas Tarik Data tetap nama lengkap
+  var RV_IK = { naik: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 10H1z"/></svg>', turun: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5 1 2h10z"/></svg>' };
+  /** Isi Review Tabel (dipakai layar dan Tarik Data): indikator terpilih dan sel tiap kabupaten; kolom terakhir = provinsi.
+   *  Sel = { v, t: teks, s, r, d: perubahan dari periode sebelumnya, k: 'hj' membaik | 'mr' memburuk | 'nt' netral }. */
+  function rvHitung() {
+    var D = RVT.data, np = D.kab.length, dipilih = {};
+    RVT.pilih.forEach(function (id) { dipilih[id] = 1; });
+    var ada = function (v) { return v !== null && v !== undefined; };
+    var teks = function (i, v) { return i.a === 'persentase' ? Number(v).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 }); };
+    var ind = D.ind.filter(function (i) { return dipilih[i.id]; }).map(function (i) {
+      var sel = i.r.concat([i.pv]).map(function (x, n) {
+        var v = x ? x[2] : null, q = n === np ? i.qp : i.q ? i.q[n] : null; if (!ada(v)) return null;
+        var o = { v: v, t: teks(i, v), s: i.d ? x[0] : null, r: i.d ? x[1] : null, d: null, dt: '', k: '' };
+        if (ada(q)) {
+          o.d = Math.round((v - q) * 100) / 100; o.dt = o.d ? teks(i, Math.abs(o.d)) : 'tetap';
+          o.k = !o.d || i.a === 'jumlah' ? 'nt' : (i.ar ? o.d < 0 : o.d > 0) ? 'hj' : 'mr';   // jumlah = kumulatif, hampir selalu naik: tidak dinilai baik atau buruk
+        }
+        return o;
+      });
+      return { i: i, sel: sel, target: i.tg ? (i.ar ? '≤ ' : '≥ ') + fmtNum(i.tg) + (i.a === 'persentase' ? '%' : i.s ? ' ' + i.s : '') : '' };
+    });
+    if (RVT.urut !== null) {   // capaian terjauh dari target di atas; kosong atau tanpa target di bawah
+      var jarak = function (x) { var s = x.sel[RVT.urut], t = x.i.tg; return !s || !t ? Infinity : (x.i.ar ? t - s.v : s.v - t) / t; };
+      ind = ind.map(function (x, n) { return { x: x, n: n, j: jarak(x) }; }).sort(function (a, b) { return a.j === b.j ? a.n - b.n : a.j - b.j; }).map(function (o) { return o.x; });
+    }
+    return { ind: ind, kolom: D.kab.concat(['Provinsi']) };
+  }
   function rvTabel() {
     var root = $('#app-container'), bx = $('.rv-tabel', root), D = RVT.data; if (!bx || bx.hidden || !D) return;
-    var dipilih = {}; RVT.pilih.forEach(function (id) { dipilih[id] = 1; });
-    var ind = D.ind.filter(function (i) { return dipilih[i.id]; });
-    var cap1 = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }, K = [];
-    ind.forEach(function (i, ix) {
-      if (i.d) {
-        if (RVT.mode === 'angka') { K.push({ ix: ix, f: 0, l: cap1(i.ls) || 'Sasaran', awal: true }); K.push({ ix: ix, f: 1, l: cap1(i.lr) || 'Realisasi' }); }
-        K.push({ ix: ix, f: 2, l: i.a === 'persentase' ? '% Capaian' : 'Nilai', awal: RVT.mode !== 'angka' });
-      } else K.push({ ix: ix, f: 2, l: i.a === 'jumlah' || i.a === 'stok' ? 'Jumlah' : 'Nilai', awal: true });
-    });
-    var nilai = function (i, sel, f) { return sel ? sel[f] : null; };
-    var tampil = function (i, v, f) { return v === null || v === undefined ? '—' : f === 2 && (i.d || i.a === 'angka' || i.a === 'indeks') ? Number(v).toLocaleString('id-ID', { minimumFractionDigits: i.a === 'persentase' ? 2 : 0, maximumFractionDigits: 2 }) : fmtNum(v); };
-    var kurang = function (i, v) { return v !== null && v !== undefined && i.tg && (i.ar ? v > i.tg : v < i.tg); };
-    var urut = D.kab.map(function (k, n) { return n; });
-    if (RVT.urut !== null && K[RVT.urut]) { var c = K[RVT.urut], ii = ind[c.ix]; urut.sort(function (a, b) { var x = nilai(ii, ii.r[a], c.f), y = nilai(ii, ii.r[b], c.f); if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return (x - y) * RVT.arah || a - b; }); }
-    var grup = ind.map(function (i, ix) { var n = K.filter(function (c) { return c.ix === ix; }).length; return '<th class="rvt-g" colspan="' + n + '" title="' + esc(i.n) + '">' + esc(i.n) + '<small>' + (i.tg ? 'target ' + (i.ar ? '≤ ' : '≥ ') + fmtNum(i.tg) + (i.a === 'persentase' ? '%' : '') : 'tanpa target') + (i.p1 ? ' · tingkat provinsi' : '') + '</small><button type="button" class="rvt-x" data-rvx="' + esc(i.id) + '" aria-label="Keluarkan ' + esc(i.n) + ' dari tabel" title="Keluarkan dari tabel">×</button></th>'; }).join('');
-    var sub = K.map(function (c, n) { return '<th class="rvt-k' + (c.awal ? ' rvt-a' : '') + (RVT.urut === n ? (RVT.arah > 0 ? ' naik' : ' turun') : '') + '" data-rvu="' + n + '" aria-sort="' + (RVT.urut === n ? (RVT.arah > 0 ? 'ascending' : 'descending') : 'none') + '">' + esc(c.l) + '<span class="rvt-ar" aria-hidden="true"><i>▲</i><i>▼</i></span></th>'; }).join('');
-    var sel = function (i, s, c) { var v = nilai(i, s, c.f); return '<td class="rvt-n' + (c.awal ? ' rvt-a' : '') + (v === null || v === undefined ? ' rvt-kos' : '') + (c.f === 2 && kurang(i, v) ? ' rvt-lo' : '') + '">' + tampil(i, v, c.f) + '</td>'; };
-    var body = urut.map(function (n, m) { return '<tr><td class="rvt-no">' + (m + 1) + '</td><td class="rvt-w">' + esc(D.kab[n]) + '</td>' + K.map(function (c) { return sel(ind[c.ix], ind[c.ix].r[n], c); }).join('') + '</tr>'; }).join('');
-    var foot = '<tr><td class="rvt-no"></td><td class="rvt-w">Sulawesi Barat</td>' + K.map(function (c) { return sel(ind[c.ix], ind[c.ix].pv, c); }).join('') + '</tr>';
-    var gl = $('.rvp-list', bx), gs = gl ? gl.scrollTop : 0, gw = $('.rvt-wrap', bx), gx = gw ? gw.scrollLeft : 0;
-    bx.innerHTML = '<div class="rvt-kep"><b>Tabel kabupaten</b>' +
+    var R = rvHitung(), ind = R.ind, np = D.kab.length, M = rvMeta(), angka = RVT.mode === 'angka';
+    var kep = R.kolom.map(function (k, n) { var on = RVT.urut === n; return '<th class="rvt-k' + (n === np ? ' rvt-p' : '') + '" aria-sort="' + (on ? 'other' : 'none') + '"><button type="button" data-rvu="' + n + '"' + (on ? ' class="on"' : '') + ' title="' + esc(k) + ': urutkan dari yang terjauh dari target">' + esc(RV_PENDEK[k] || k) + (on ? ' ↓' : '') + '</button></th>'; }).join('');
+    var sel = function (s, n) {
+      var p = n === np ? ' rvt-p' : ''; if (!s) return '<td class="rvt-n' + p + '"><span class="rvt-kos">belum diisi</span></td>';
+      var kecil = angka ? (s.r !== null && s.r !== undefined ? '<span class="rvt-d nt">' + fmtNum(s.r) + ' / ' + fmtNum(s.s) + '</span>' : '')
+        : s.d === null ? '' : s.d ? '<span class="rvt-d ' + s.k + '" title="' + (s.d > 0 ? 'Naik ' : 'Turun ') + s.dt + ' dari ' + esc(D.lalu) + '"><span class="sr">' + (s.d > 0 ? 'naik' : 'turun') + '</span>' + (s.d > 0 ? RV_IK.naik : RV_IK.turun) + s.dt + '</span>' : '<span class="rvt-d nt">tetap</span>';
+      return '<td class="rvt-n' + p + '"><span class="rvt-v">' + s.t + '</span>' + kecil + '</td>';
+    };
+    var body = ind.map(function (x) { var i = x.i; return '<tr><td class="rvt-w"><span class="rvt-nm">' + esc(i.n) + '</span><small>' + (x.target ? 'target ' + esc(x.target) : 'tanpa target' + (i.s ? ' · ' + esc(i.s) : '')) + (i.p1 ? ' · tingkat provinsi' : '') + '</small><button type="button" class="rvt-x" data-rvx="' + esc(i.id) + '" aria-label="Keluarkan ' + esc(i.n) + ' dari tabel" title="Keluarkan dari tabel">×</button></td>' +
+      x.sel.map(function (s, n) { return i.p1 && n < np ? '<td class="rvt-n"><span class="rvt-kos">-</span></td>' : sel(s, n); }).join('') + '</tr>'; }).join('');
+    var gl = $('.rvp-list', bx), gs = gl ? gl.scrollTop : 0, gw = $('.rvt-wrap', bx), gx = gw ? gw.scrollLeft : 0, gy = gw ? gw.scrollTop : 0;
+    bx.innerHTML = '<div class="rvt-kep"><b>Capaian</b><span class="muted sm">' + esc(M.label) + (angka ? '' : D.lalu ? ', dibanding ' + esc(D.lalu) : '') + '</span>' +
       '<div class="rvp"><button type="button" class="rvp-btn" data-rvp-buka aria-expanded="' + RVT.buka + '">Indikator: <b>' + ind.length + ' dipilih</b> ▾</button>' +
       '<div class="rvp-pop"' + (RVT.buka ? '' : ' hidden') + ' role="dialog" aria-label="Pilih indikator"><input class="input input-sm rvp-cari" type="search" placeholder="Cari indikator atau kelompok" value="' + esc(RVT.cari) + '"><div class="rvp-list">' + rvDaftarPilih() + '</div>' +
       '<div class="rvp-kaki"><button type="button" class="btn btn-ghost btn-sm" data-rvp-hapus>Kosongkan</button><span class="rvt-sp"></span><button type="button" class="btn btn-primary btn-sm" data-rvp-tutup>Selesai</button></div></div></div>' +
-      '<span class="rvt-sp"></span><div class="per-seg" role="group" aria-label="Isi kolom"><button type="button" data-rvm="angka" class="' + (RVT.mode === 'angka' ? 'on' : '') + '">Angka &amp; persen</button><button type="button" data-rvm="persen" class="' + (RVT.mode === 'persen' ? 'on' : '') + '">Capaian saja</button></div></div>' +
-      (ind.length ? '<div class="rvt-wrap"><table class="rvt"><thead><tr><th class="rvt-no" rowspan="2">No</th><th class="rvt-w" rowspan="2">Kabupaten</th>' + grup + '</tr><tr class="rvt-sub">' + sub + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>'
+      '<span class="rvt-sp"></span><div class="per-seg" role="group" aria-label="Angka kecil di bawah capaian"><button type="button" data-rvm="persen" class="' + (angka ? '' : 'on') + '" aria-pressed="' + !angka + '">Naik turun</button><button type="button" data-rvm="angka" class="' + (angka ? 'on' : '') + '" aria-pressed="' + angka + '">Realisasi / sasaran</button></div></div>' +
+      (ind.length ? '<div class="rvt-wrap"><table class="rvt"><thead><tr><th class="rvt-w">Indikator</th>' + kep + '</tr></thead><tbody>' + body + '</tbody></table></div>'
         : '<p class="muted sm" style="padding:24px 16px;text-align:center">Belum ada indikator dipilih. Tekan <b>Indikator</b> di atas lalu centang indikator yang ingin dibandingkan.</p>') +
-      '<p class="rvt-ket muted sm">Klik judul kolom untuk mengurutkan kabupaten; × di judul indikator mengeluarkannya dari tabel. <b class="rvt-lo">Oranye</b> = di bawah target (indikator negatif: di atas target). Baris Sulawesi Barat = angka provinsi' + (D.lain ? '. ' + D.lain + ' indikator yang diisi tingkat provinsi saja tidak bisa dipilih.' : '.') + '</p>';
-    var t1 = $('.rvt thead tr', bx); if (t1) bx.style.setProperty('--rvt-h1', t1.getBoundingClientRect().height + 'px');
-    gl = $('.rvp-list', bx); if (gl) gl.scrollTop = gs; gw = $('.rvt-wrap', bx); if (gw) gw.scrollLeft = gx;
+      '<p class="rvt-ket muted sm">' + (angka ? '' : D.lalu ? '<span class="rvt-d hj">' + RV_IK.naik + RV_IK.turun + 'membaik</span><span class="rvt-d mr">' + RV_IK.naik + RV_IK.turun + 'memburuk</span><span class="rvt-d nt">' + RV_IK.naik + 'jumlah kumulatif, tidak dinilai</span>' : 'Periode pertama tahun ini belum punya pembanding, jadi ikon naik turun tidak tampil. ') +
+      '<span>Klik nama kabupaten: yang terjauh dari target naik ke atas.' + (D.lain ? ' ' + D.lain + ' indikator yang diisi tingkat provinsi saja tidak bisa dipilih.' : '') + '</span></p>';
+    gl = $('.rvp-list', bx); if (gl) gl.scrollTop = gs; gw = $('.rvt-wrap', bx); if (gw) { gw.scrollLeft = gx; gw.scrollTop = gy; }
     if (RVT.buka) { var ci = $('.rvp-cari', bx); if (ci && RVT.fokusCari) { ci.focus(); ci.setSelectionRange(ci.value.length, ci.value.length); } }
   }
-  function rvUbahPilih(fn) { fn(); rvSimpanPilih(); RVT.urut = null; rvTabel(); }
+  function rvUbahPilih(fn) { fn(); rvSimpanPilih(); rvTabel(); }
   document.addEventListener('click', function (ev) {
     var t = ev.target; if (!t.closest) return;
     var pop = t.closest('.rvp');
     if (!pop && RVT.buka && $('.rv-tabel:not([hidden])')) { RVT.buka = false; rvTabel(); }
     var b = t.closest('[data-rvt],[data-rvu],[data-rvm],[data-rvx],[data-rvp-buka],[data-rvp-tutup],[data-rvp-hapus],[data-rvpk]'); if (!b) return;
     if (b.hasAttribute('data-rvt')) { rvTampil(b.getAttribute('data-rvt')); return; }
-    if (b.hasAttribute('data-rvm')) { RVT.mode = b.getAttribute('data-rvm'); RVT.urut = null; rvTabel(); return; }
+    if (b.hasAttribute('data-rvm')) { RVT.mode = b.getAttribute('data-rvm'); rvTabel(); return; }
     if (b.hasAttribute('data-rvp-buka')) { RVT.buka = !RVT.buka; RVT.fokusCari = RVT.buka; rvTabel(); return; }
     if (b.hasAttribute('data-rvp-tutup')) { RVT.buka = false; rvTabel(); return; }
     if (b.hasAttribute('data-rvp-hapus')) { rvUbahPilih(function () { RVT.pilih = []; }); return; }
     if (b.hasAttribute('data-rvpk')) { var g = b.getAttribute('data-rvpk'); rvUbahPilih(function () { RVT.data.ind.forEach(function (i) { if (i.k === g && RVT.pilih.indexOf(i.id) < 0) RVT.pilih.push(i.id); }); }); return; }
     if (b.hasAttribute('data-rvx')) { var x = b.getAttribute('data-rvx'); rvUbahPilih(function () { RVT.pilih = RVT.pilih.filter(function (id) { return id !== x; }); }); return; }
-    var n = Number(b.getAttribute('data-rvu')); if (RVT.urut === n) RVT.arah = -RVT.arah; else { RVT.urut = n; RVT.arah = -1; } rvTabel();
+    var n = Number(b.getAttribute('data-rvu')); RVT.urut = RVT.urut === n ? null : n; rvTabel(); var bu = $('[data-rvu="' + n + '"]'); if (bu) bu.focus({ preventScroll: true });
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!(t.matches && t.matches('[data-rvpi]'))) return;
@@ -3341,7 +3422,7 @@
         break;
       }
       case 'tarik2': tarikUnduh(el.getAttribute('data-format')); break;
-      case 'td-tpl': case 'td-g': case 'td-tw': tdAksi(el, act); break;
+      case 'td-fmt': case 'td-tpl': case 'td-g': case 'td-tw': tdAksi(el, act); break;
       case 'mvk-ubah': mvkFormBaris(el.getAttribute('data-id')); break;
       case 'mvk-ik-tambah': { var fb = el.closest('form'), w = $('.mvk-iks', fb); w.insertAdjacentHTML('beforeend', mvkIkBaris(mvkMeta(), {}, w.children.length)); mvkIkTombol(fb); $('[name=ikn]', w.lastElementChild).focus(); break; }
       case 'mvk-ik-hapus': { var fh = el.closest('form'); el.closest('.mvk-ikr').remove(); fh.removeAttribute('data-yakin'); mvkIkTombol(fh); break; }
@@ -3714,6 +3795,7 @@
     if (ev.target && ev.target.classList && ev.target.classList.contains('md-cari')) { MD.q = ev.target.value; var pos = ev.target.selectionStart; mdTabel(); var c = $('#md .md-cari'); if (c) { c.focus(); try { c.setSelectionRange(pos, pos); } catch (e) { } } return; }
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-md') === 'c') { mdUbah(ev.target); return; }
     if (ev.target && ev.target.classList && ev.target.classList.contains('ssg-in')) { ssgCekBaris(ev.target); ssgStatus(); }
+    if (ev.target && ev.target.classList && ev.target.classList.contains('fi-cat')) { ev.target.classList.toggle('chg', ev.target.value.trim() !== ev.target.getAttribute('data-o')); ssgStatus(); }
     if (ev.target && ev.target.classList && ev.target.classList.contains('lbr-in')) { lbrCek(ev.target); lbrStatus(); if (ev.target.tagName === 'TEXTAREA' && ev.target.closest('.mvk-t')) mvkPas(ev.target); }
     var t = ev.target;
     if (t.form && t.form.classList && t.form.classList.contains('ia-form') && t.tagName === 'INPUT') { iaSync(t.form); return; }
