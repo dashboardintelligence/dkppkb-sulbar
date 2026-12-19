@@ -25,8 +25,8 @@ const cfgRingkas = cfg.replace(/\/\*[\s\S]*?\*\//g, '').trim();
 let html = rd('Index.html')
   .replace(/\s*<base target="_top">/, '')
   .replace(/data-logo="<\?= logoUrl \?>"/, 'data-logo=""')
-  .replace(/data-nama="<\?= namaApp \?>"/, 'data-nama="DKPPKB Sulbar"')
-  .replace(/data-sub="<\?= subApp \?>"/, 'data-sub="Intelligence"')
+  .replace(/data-nama="<\?= namaApp \?>"/, 'data-nama="Datakes"')
+  .replace(/data-sub="<\?= subApp \?>"/, 'data-sub="provsulbar"')
   .replace(/<\?!= include\('Stylesheet'\) \?>/, () => '<link rel="stylesheet" href="' + namaCss + '">')
   .replace(/<\?!= include\('JavaScript'\) \?>/, () => '<script>' + cfgRingkas + 'window.DKPPKB_VER=' + JSON.stringify(versi) + ';</script>\n  <script src="' + namaJs + '"></script>');
 if (/<\?/.test(html)) throw new Error('Masih ada tag template di Index.html');

@@ -634,7 +634,7 @@
     $$('.emblem').forEach(function (el) { if (el.classList.contains('emblem-img') || !el.querySelector('svg')) { el.removeAttribute('data-logo'); el.classList.remove('emblem-img'); el.innerHTML = EMBLEM_SVG; } });
   }
   /* Nama, subjudul, logo, dan ikon tab dari Pengaturan */
-  var BRAND = { nama: 'DKPPKB Sulbar', sub: 'Intelligence' };
+  var BRAND = { nama: 'Datakes', sub: 'provsulbar' };
   function applyBrand(nama, sub) {
     if (nama) BRAND.nama = nama;
     if (sub !== undefined && sub !== null) BRAND.sub = sub;
@@ -648,7 +648,10 @@
   function applyFavicon() { /* ikon tab tetap logo resmi bawaan (Index) */ }
   function ikonPh(n) { return '<svg class="ph" aria-hidden="true"><use href="#ph-' + n + '"></use></svg>'; }
   function buildChrome(d) {
-    if (d.cfg) applyBrand(d.cfg.namaApp, d.cfg.subApp);
+    if (d.cfg) {
+      applyBrand(d.cfg.namaApp, d.cfg.subApp);
+      try { var ms = JSON.parse(localStorage.getItem('dkppkb_merek') || 'null'); if (ms) { ms.nama = d.cfg.namaApp; ms.sub = d.cfg.subApp; localStorage.setItem('dkppkb_merek', JSON.stringify(ms)); } } catch (e) { }
+    }
     applyFavicon(d.cfg && d.cfg.logo);
     applyLogo(d.cfg && d.cfg.logo);
     var u = AppState.user;
@@ -822,7 +825,7 @@
     AppState.disentuh = false;
     $$('#app-container [data-salam]').forEach(function (el) { el.textContent = salamWaktu()[0]; });
     $('#topbar-title').textContent = title || '';
-    document.title = (title ? title + ' · ' : '') + (BRAND.full || 'DKPPKB Sulbar Intelligence');
+    document.title = (title ? title + ' · ' : '') + (BRAND.full || BRAND.nama);
     $$('[data-menu]').forEach(function (b) { var on = b.getAttribute('data-menu') === menuInduk(page); b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     tandaiInduk();
     AppState.rendered = true; updBack();
@@ -1116,7 +1119,7 @@
     api('apiImporAkun', [kirim]).then(function (h) { IA.hasil = h; iaHasil(); reload(); })
       .catch(function (e) { if (e.handled) return; $('#ia-msg').textContent = e.message; iaSinkron(); });
   }
-  function iaTeks(x) { return 'Akses aplikasi ' + (BRAND.full || 'DKPPKB Sulbar Intelligence') + '\nNama pengguna: ' + x.username + '\nKata sandi sementara: ' + x.password + '\nSegera ganti kata sandi setelah masuk.'; }
+  function iaTeks(x) { return 'Akses aplikasi ' + (BRAND.full || BRAND.nama) + '\nNama pengguna: ' + x.username + '\nKata sandi sementara: ' + x.password + '\nSegera ganti kata sandi setelah masuk.'; }
   function iaHasil() {
     var ok = IA.hasil.filter(function (x) { return x.password; }), gagal = IA.hasil.filter(function (x) { return x.gagal; });
     $('#modal-title').textContent = ok.length + ' akun dibuat';
@@ -2314,7 +2317,7 @@
     }).catch(function (e) { if (e.handled) return; msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Simpan Pengguna'; });
   }
   function showCredential(r, judul) {
-    var teks = 'Akses ' + (AppState.cfg && AppState.cfg.namaDinas ? 'aplikasi ' + (BRAND.full || 'DKPPKB Sulbar Intelligence') : 'aplikasi') + '\nNama pengguna: ' + r.username + (r.password ? '\nKata sandi sementara: ' + r.password : '') + '\nSegera ganti kata sandi di menu Pengaturan setelah masuk.';
+    var teks = 'Akses ' + (AppState.cfg && AppState.cfg.namaDinas ? 'aplikasi ' + (BRAND.full || BRAND.nama) : 'aplikasi') + '\nNama pengguna: ' + r.username + (r.password ? '\nKata sandi sementara: ' + r.password : '') + '\nSegera ganti kata sandi di menu Pengaturan setelah masuk.';
     var d = String(r.telepon || '').replace(/[^0-9]/g, ''); if (d.charAt(0) === '0') d = '62' + d.slice(1);
     var wa = d ? '<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/' + d + '?text=' + encodeURIComponent(teks) + '"><span class="ic" aria-hidden="true">chat</span>Kirim lewat WhatsApp</a>' : '';
     openModal(judul,
@@ -3594,7 +3597,7 @@
       var cm = null;
       try { cm = JSON.parse(localStorage.getItem('dkppkb_merek') || 'null'); if (cm) { applyBrand(cm.nama, cm.sub); applyLogo(cm.logo); applyFavicon(cm.logo); } } catch (e) { }
       var merekUmur = Infinity; try { merekUmur = Date.now() - Number(localStorage.getItem('dkppkb_merek_t') || 0); } catch (e) { }
-      if (merekUmur > 21600000 || !cm) call('apiMerek', []).then(function (r) {   // identitas jarang berubah: cukup tiap 6 jam
+      if (merekUmur > 60000 || !cm) call('apiMerek', []).then(function (r) {   // diperiksa tiap halaman dibuka (paling sering semenit sekali) agar nama baru cepat tampil
         if (!r || !r.success) return;
         applyBrand(r.data.nama, r.data.sub); applyLogo(r.data.logo); applyFavicon(r.data.logo);
         try { localStorage.setItem('dkppkb_merek', JSON.stringify(r.data)); localStorage.setItem('dkppkb_merek_t', String(Date.now())); } catch (e) { }
