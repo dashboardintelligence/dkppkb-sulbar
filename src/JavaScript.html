@@ -464,9 +464,23 @@
   function showLogin(msg) {
     show($('#view-app'), false); show($('#view-login'), true);
     $('#login-msg').textContent = msg || '';
-    $('#login-pass').value = '';
+    $('#login-pass').value = ''; mataTutup($('#form-login'));
     landShow(msg ? 'login' : 'pilih');
   }
+  /* ---------- lihat kata sandi (ikon mata) ---------- */
+  function mataAtur(b, buka) {
+    var i = b.parentNode.querySelector('input'); if (i) i.type = buka ? 'text' : 'password';
+    b.classList.toggle('on', buka); b.setAttribute('aria-pressed', String(buka)); b.title = buka ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'; b.setAttribute('aria-label', b.title);
+  }
+  function mataTutup(f) { if (f) $$('[data-mata].on', f).forEach(function (b) { mataAtur(b, false); }); }
+  document.addEventListener('mousedown', function (ev) { if (ev.target.closest && ev.target.closest('[data-mata]')) ev.preventDefault(); });   // kursor tetap di kolom
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-mata]'); if (b) mataAtur(b, !b.classList.contains('on')); });
+  document.addEventListener('submit', function (ev) { mataTutup(ev.target); }, true);   // disembunyikan lagi saat dikirim
+  /** Templat surat permintaan data (Word), tertanam agar bisa diunduh tanpa akun. */
+  var TEMPLAT_SURAT = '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';
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest && ev.target.closest('[data-act="minta-templat"]')) unduhB64('Templat-Surat-Permintaan-Data.docx', TEMPLAT_SURAT, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  });
   /** Tanda bintang di Email hanya bila salinan diminta lewat email. */
   function mintaEmailWajib() { var t = $('#form-minta input[name=terima]:checked'), w = $('#mt-email-w'); if (w) w.textContent = t && t.value === 'Email' ? '*' : '(opsional)'; }
   document.addEventListener('change', function (ev) { if (ev.target && ev.target.name === 'terima' && ev.target.closest('#form-minta')) mintaEmailWajib(); });
@@ -474,16 +488,16 @@
     var f = $('#form-minta'), btn = $('#minta-btn'), msg = $('#minta-msg'), d = {}, file = $('#mt-file').files[0];
     msg.textContent = '';
     ['nama', 'instansi', 'pekerjaan', 'alamat', 'hp', 'email', 'kebutuhan', 'tujuan', 'format', 'tenggat', 'situs'].forEach(function (k) { d[k] = (f.elements[k] && f.elements[k].value) || ''; });
-    d.cara = $$('input[name=cara]:checked', f).map(function (x) { return x.value; }).join(', ');
     var trm = $('input[name=terima]:checked', f); d.terima = trm ? trm.value : '';
     var hp = d.hp.replace(/[\s().-]/g, '');
     if (!/^(\+?62|0)?8\d{7,12}$/.test(hp)) { msg.textContent = 'Isi nomor HP yang benar, misalnya 0812 3456 7890.'; f.elements.hp.focus(); return false; }
     if (d.terima === 'Email' && !d.email.trim()) { msg.textContent = 'Isi alamat email, karena salinan diminta lewat email.'; f.elements.email.focus(); return false; }
     if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) { msg.textContent = 'Alamat email tidak valid.'; f.elements.email.focus(); return false; }
     if (d.tujuan.trim().length < 5) { msg.textContent = 'Isi tujuan penggunaan data.'; f.elements.tujuan.focus(); return false; }
-    if (file && file.size > 5 * 1048576) { msg.textContent = 'Ukuran dokumen ' + ukuranTeks(file.size) + ' melebihi batas 5 MB.'; return false; }
+    if (!file) { msg.textContent = 'Unggah surat permintaan data sebagai bukti dukung. Templatnya bisa diunduh di atas kolom berkas.'; $('#mt-file').focus(); return false; }
+    if (file.size > 5 * 1048576) { msg.textContent = 'Ukuran dokumen ' + ukuranTeks(file.size) + ' melebihi batas 5 MB.'; return false; }
     function kirim() {
-      btn.disabled = true; btn.textContent = file ? 'Mengunggah…' : 'Mengirim…';
+      btn.disabled = true; btn.textContent = 'Mengunggah…';
       call('apiAjukanDataPublik', [d]).then(function (r) {
         if (!r || !r.success) throw new Error((r && r.message) || 'Gagal mengirim permintaan.');
         MINTA_D = Object.assign({}, d, { id: r.data.id, tanggal: tglIso(new Date()) }); delete MINTA_D.berkas; delete MINTA_D.situs;
@@ -492,7 +506,6 @@
       }).catch(function (err) { msg.textContent = err.message; })
         .then(function () { btn.disabled = false; btn.textContent = 'Kirim Permintaan'; });
     }
-    if (!file) { kirim(); return false; }
     var fr = new FileReader();
     fr.onerror = function () { msg.textContent = 'Dokumen tidak dapat dibaca. Pilih ulang berkasnya.'; };
     fr.onload = function () { d.berkas = { nama: file.name, base64: String(fr.result).split(',')[1] || '' }; kirim(); };

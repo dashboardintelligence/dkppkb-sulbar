@@ -92,7 +92,7 @@
         <div class="field"><label for="login-user">Nama pengguna</label>
           <input class="input" id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" required maxlength="40"></div>
         <div class="field"><label for="login-pass">Kata sandi</label>
-          <input class="input" id="login-pass" name="password" type="password" autocomplete="current-password" required></div>
+          <div class="sandi"><input class="input" id="login-pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" class="mata" data-mata aria-label="Lihat kata sandi" aria-pressed="false" title="Lihat kata sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path class="crt" d="M4 20L20 4"/></svg></button></div></div>
         <p class="form-msg" id="login-msg" role="alert"></p>
         <button class="btn btn-primary btn-block" type="submit" id="login-btn">Masuk</button>
       </form>
@@ -123,22 +123,16 @@
           </div>
           <div class="field"><label for="mt-keb">Data yang diminta *</label><textarea class="input input-area" id="mt-keb" name="kebutuhan" maxlength="1000" rows="4" placeholder="Contoh: capaian indikator SPM per kabupaten tahun 2026 untuk bahan musrenbang" required></textarea></div>
           <div class="field"><label for="mt-tujuan">Tujuan penggunaan data *</label><textarea class="input input-area" id="mt-tujuan" name="tujuan" maxlength="500" rows="2" placeholder="Contoh: bahan penelitian, perencanaan program, laporan instansi" required></textarea></div>
-          <fieldset class="field"><legend>Cara memperoleh</legend><div class="opt-row">
-            <label><input type="checkbox" name="cara" value="Melihat / membaca"> Melihat / membaca</label>
-            <label><input type="checkbox" name="cara" value="Salinan cetak"> Salinan cetak</label>
-            <label><input type="checkbox" name="cara" value="Salinan elektronik" checked> Salinan elektronik</label></div></fieldset>
           <fieldset class="field"><legend>Cara menerima salinan</legend><div class="opt-row">
-            <label><input type="radio" name="terima" value="Diambil langsung"> Diambil langsung</label>
             <label><input type="radio" name="terima" value="WhatsApp"> WhatsApp</label>
-            <label><input type="radio" name="terima" value="Email" checked> Email</label>
-            <label><input type="radio" name="terima" value="Pos / kurir"> Pos / kurir</label></div></fieldset>
+            <label><input type="radio" name="terima" value="Email" checked> Email</label></div></fieldset>
           <div class="field-row">
             <div class="field"><label for="mt-format">Format</label><select class="input" id="mt-format" name="format"><option>Excel</option><option>PDF</option><option>Dasbor</option><option>Lainnya</option></select></div>
             <div class="field"><label for="mt-tenggat">Dibutuhkan paling lambat</label><input class="input" id="mt-tenggat" name="tenggat" type="date"></div>
           </div>
-          <div class="field"><label for="mt-file">Dokumen pendukung (opsional)</label>
-            <input class="input input-file" id="mt-file" name="berkas" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt">
-            <span class="muted sm">Misalnya surat permohonan. PDF, gambar, Word, Excel, PowerPoint, CSV, atau TXT. Maksimal 5 MB.</span></div>
+          <div class="field"><div class="mt-dok"><label for="mt-file">Surat permintaan data (bukti dukung) *</label><button type="button" class="btn btn-ghost btn-sm" data-act="minta-templat"><span class="ic" aria-hidden="true">download</span>Unduh templat surat</button></div>
+            <input class="input input-file" id="mt-file" name="berkas" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt">
+            <span class="muted sm">Unduh templat, isi dan tanda tangani, lalu unggah di sini. PDF, foto, Word, Excel, PowerPoint, CSV, atau TXT. Maksimal 5 MB.</span></div>
           <div class="hp" aria-hidden="true"><label>Situs<input type="text" name="situs" tabindex="-1" autocomplete="off"></label></div>
           <p class="form-msg" id="minta-msg" role="alert"></p>
           <button class="btn btn-primary btn-block" type="submit" id="minta-btn">Kirim Permintaan</button>
