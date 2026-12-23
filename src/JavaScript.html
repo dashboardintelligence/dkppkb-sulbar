@@ -3214,11 +3214,20 @@
   var RV_PENDEK = { 'Polewali Mandar': 'Polman', 'Mamuju Tengah': 'Mateng' };   // judul kolom di layar; berkas Tarik Data tetap nama lengkap
   var RV_IK = { naik: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 10H1z"/></svg>', turun: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5 1 2h10z"/></svg>' };
   function rvTeks(i, v) { return i.a === 'persentase' ? Number(v).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
-  /* ---------- Review Grafik: daftar indikator di kiri; batang per kabupaten dan Catatan / Analisa di kanan ---------- */
+  /* ---------- Review Grafik: daftar indikator di kiri; kotak provinsi, bilah per kabupaten, dan Catatan / Analisa di kanan ---------- */
   /** Target yang bisa dibandingkan dengan angkanya; jenis jumlah dan stok tidak punya (targetnya persen, angkanya jumlah). */
   function rvgTarget(i) { return i.a === 'jumlah' || i.a === 'stok' ? 0 : i.tg || 0; }
   /** ok = mencapai target, mid = hampir (minimal 85% target), lo = di bawahnya, '' = tanpa target. Aturan sama dengan Isi Data. */
   function rvgNada(i, v) { var t = rvgTarget(i); if (!t || v === null || v === undefined) return ''; var s = i.ar ? (v <= t ? 100 : t / v * 100) : v / t * 100; return s >= 100 ? 'ok' : s >= 85 ? 'mid' : 'lo'; }
+  /** Berapa orang (atau sasaran lain) lagi agar mencapai target: { n, ok } atau null bila bukan persen/rasio atau sasarannya belum ada.
+   *  Arah turun: n = kelebihan di atas batas. Tercapai atau tidak mengikuti warnanya, supaya tulisan dan warna tidak pernah berbeda. */
+  function rvgSisa(i, x) {
+    var t = rvgTarget(i); if (!t || (i.a !== 'persentase' && i.a !== 'rasio') || !x || !(x[0] > 0) || x[1] === null || x[1] === undefined || x[2] === null || x[2] === undefined) return null;
+    var m = /^per\s*([\d.]+)/i.exec(i.s || ''), k = m ? Number(m[1].replace(/\./g, '')) : i.a === 'persentase' ? 100 : i.pv[1] > 0 ? Math.round(i.pv[2] * i.pv[0] / i.pv[1]) : 0;
+    if (!k) return null;
+    var perlu = x[0] * t / k, n = i.ar ? x[1] - Math.floor(perlu + 1e-6) : Math.ceil(perlu - 1e-6) - x[1];
+    return { ok: rvgNada(i, x[2]) === 'ok', n: Math.max(1, Math.round(n)) };
+  }
   function rvgData(id) { return ((RVT.data || {}).ind || []).filter(function (i) { return i.id === id; })[0] || null; }
   /** Pastikan indikator yang digambar masih tampil di daftar; kalau tidak, ambil yang pertama berdata. */
   function rvgSegar() {
@@ -3250,20 +3259,40 @@
     var cat = !i ? '' : '<section class="rvg-c"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3"/></svg>Catatan / Analisa</h3>' +
       (i.c ? '<p>' + esc(i.c) + '</p>' + (i.co ? '<small>' + esc(i.co) + '</small>' : '')
         : '<p class="rvg-k">Belum ada catatan untuk ' + esc(M.label) + '.' + (bisa ? ' <button type="button" data-rvgisi="' + esc(id) + '">Tulis di Isi Data</button>' : '') + '</p>') + '</section>';
-    if (!isiAda) return '<div class="rvg-h"><div><h2>' + esc(nama) + '</h2><span>' + esc(M.label) + '</span></div></div>' + (det ? '<div class="rvg-det">' + det.cells[0].innerHTML + '</div>' : '') + cat;
-    var np = D.kab.length, t = rvgTarget(i), satP = i.a === 'persentase', sat = satP ? '%' : i.s && i.s !== '%' ? ' ' + i.s : '', ada = function (x) { return !!x && x[2] !== null && x[2] !== undefined; };
+    if (!isiAda) return '<div class="rvg-h"><h2>' + esc(nama) + '</h2><span>' + esc(M.label) + '</span></div>' + (det ? '<div class="rvg-det">' + det.cells[0].innerHTML + '</div>' : '') + cat;
+    var t = rvgTarget(i), satP = i.a === 'persentase', sat = satP ? '%' : i.s && i.s !== '%' ? ' ' + i.s : '', ada = function (x) { return !!x && x[2] !== null && x[2] !== undefined; };
     var baris = i.p1 ? [] : D.kab.map(function (k, n) { return { k: RV_PENDEK[k] || k, x: i.r[n], q: i.q ? i.q[n] : null }; });
     baris.sort(function (a, b) { var x = ada(a.x), y = ada(b.x); return x !== y ? (x ? -1 : 1) : !x ? 0 : (i.ar ? 1 : -1) * (a.x[2] - b.x[2]); });   // terbaik di atas; belum diisi di bawah
     var isi = baris.filter(function (b) { return ada(b.x); }), maks = Math.max.apply(null, isi.map(function (b) { return b.x[2]; }).concat([t, (i.a === 'jumlah' || i.a === 'stok') && isi.length ? 0 : i.pv[2] || 0]));
-    var mx = satP && maks > 50 ? Math.max(100, maks) : maks * 1.1 || 1, poin = satP ? ' poin' : '';
+    var penuh = satP && i.d && !i.ar && !/^per/i.test(i.s || '') && maks > 50 && t <= 100;   // bilah penuh = seluruh sasaran; capaian di atas 100% tetap terbaca dari angkanya
+    var total = i.a === 'jumlah' || i.a === 'stok' ? i.pv[2] : 0;
+    var mx = penuh ? 100 : satP && maks > 50 ? Math.max(100, maks) : maks * 1.1 || 1, poin = satP ? ' poin' : '';
     var beda = function (v) { return Math.round((v - t) * 100) / 100; };
     var kata = function (v) { var s = beda(v), a = rvTeks(i, Math.abs(s)) + poin; return !s ? 'tepat di target' : i.ar ? (s > 0 ? 'melebihi batas ' : 'di bawah batas ') + a : (s > 0 ? 'lebih ' : 'kurang ') + a; };
-    var satu = function (nm, x, q, n, pv) {
-      if (!ada(x)) return '<div class="rvg-r' + (pv ? ' pv' : '') + '"><span>' + esc(nm) + '</span><span class="rvg-t"' + (t ? ' style="--t:' + (t / mx * 100).toFixed(2) + '%"' : '') + '></span><span class="rvg-kos">belum diisi</span></div>';
-      var v = x[2], c = q === null || q === undefined ? 0 : Math.round((v - q) * 100) / 100, jm = pv && !t && (i.a === 'jumlah' || i.a === 'stok');
-      var tip = nm + ': ' + rvTeks(i, v) + sat + (i.d && x[1] !== null ? ' (' + fmtNum(x[1]) + ' dari ' + fmtNum(x[0]) + ')' : '') + (t ? ', ' + kata(v) : '') + (c && D.lalu ? '; ' + (c > 0 ? 'naik ' : 'turun ') + rvTeks(i, Math.abs(c)) + ' dari ' + D.lalu : '');
-      return '<div class="rvg-r' + (pv ? ' pv' : '') + '" title="' + esc(tip) + '"><span>' + esc(nm) + '</span><span class="rvg-t' + (t ? ' tg' : '') + '"' + (t ? ' style="--t:' + (t / mx * 100).toFixed(2) + '%"' : '') + '>' + (jm ? '' : '<i class="' + rvgNada(i, v) + '" style="--w:' + Math.max(v > 0 ? 0.6 : 0, v / mx * 100).toFixed(2) + '%;--d:' + n * 35 + 'ms"></i>') + '</span>' +
-        '<span><b>' + rvTeks(i, v) + '</b>' + (t ? '<small>' + (beda(v) ? (beda(v) > 0 ? '+' : '−') + rvTeks(i, Math.abs(beda(v))) : 'pas') + '</small>' : '') + '</span></div>';
+    var angka = function (x) { return rvTeks(i, x[2]) + (satP ? '%' : ''); }, asal = function (x) { return i.d && x[1] !== null && x[1] !== undefined && x[0] ? fmtNum(x[1]) + ' dari ' + fmtNum(x[0]) : ''; };
+    var tip = function (nm, x, q) {
+      var c = q === null || q === undefined ? 0 : Math.round((x[2] - q) * 100) / 100;
+      return ' title="' + esc(nm + ': ' + rvTeks(i, x[2]) + sat + (asal(x) ? ' (' + asal(x) + ')' : '') + (t ? ', ' + kata(x[2]) : '') + (c && D.lalu ? '; ' + (c > 0 ? 'naik ' : 'turun ') + rvTeks(i, Math.abs(c)) + ' dari ' + D.lalu : '')) + '"';
+    };
+    var status = function (x) {   // tercapai | kurang 300 | lebih 859; tanpa sasaran: selisih persennya
+      if (rvgNada(i, x[2]) === 'ok') return '<span class="rvg-ya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>tercapai</span>';
+      var u = rvgSisa(i, x); return '<b>' + (i.ar ? 'lebih ' : 'kurang ') + (u ? fmtNum(u.n) : rvTeks(i, Math.abs(beda(x[2]))) + poin) + '</b>';
+    };
+    /** Realisasi pudar, kekurangan ke target (arah turun: kelebihan di atas batas) pekat; yang tercapai atau tanpa target berujung pekat. */
+    var bilah = function (x, n) {
+      var p = function (a) { return a.toFixed(2) + '%'; }, b = t / mx * 100, v = ada(x) ? Math.min(100, Math.max(x[2] > 0 ? 0.6 : 0, x[2] / mx * 100)) : 0, k = ada(x) && t && rvgNada(i, x[2]) !== 'ok';
+      return '<span class="rvg-t"' + (t ? ' style="--t:' + p(b) + '"' : '') + '>' + (!ada(x) ? '' : '<span style="--d:' + n * 35 + 'ms"><i class="pd" style="width:' + p(k ? Math.min(v, b) : v) + '"></i>' +
+        (!k ? '<i class="uj" style="left:' + p(v) + '"></i>' : '<i class="kr" style="' + (i.ar ? 'left:' + p(b) : 'right:' + p(100 - b)) + ';width:' + p(Math.abs(b - v)) + '"></i>') + '</span>') + '</span>';
+    };
+    var satu = function (nm, x, q, n) {
+      if (!ada(x)) return '<div class="rvg-r"><div class="rvg-a"><span><strong>' + esc(nm) + '</strong></span><span class="rvg-kos">belum diisi</span></div>' + bilah(x, n) + '</div>';
+      return '<div class="rvg-r ' + rvgNada(i, x[2]) + '"' + tip(nm, x, q) + '><div class="rvg-a"><span><strong>' + esc(nm) + '</strong>' + (t ? '<small>' + angka(x) + '</small>' : '') + '</span><span>' +
+        (t ? (asal(x) ? '<small class="as">' + asal(x) + '</small>' : '') + status(x) : (asal(x) || total > 0 ? '<small>' + (asal(x) || rvTeks({ a: 'persentase' }, x[2] / total * 100) + '% dari provinsi') + '</small>' : '') + '<b>' + angka(x) + '</b>') + '</span></div>' + bilah(x, n) + '</div>';
+    };
+    var kotak = function () {
+      var x = i.pv, a = ada(x), jml = isi.reduce(function (s, b) { return s + b.x[2]; }, 0);
+      return '<div class="rvg-b ' + (a ? rvgNada(i, x[2]) + '"' + tip('Provinsi', x, i.qp) : '"') + '><span>Provinsi' + (satP || !sat ? '' : ' ·' + esc(sat)) + '</span><b>' + (a ? angka(x) : '—') + '</b>' + (a && t ? bilah(x, 0) + '<strong>' + status(x) + '</strong>' : '') +
+        '<small>' + (!a ? 'belum diisi' : asal(x) || (total > 0 ? 'jumlah' + (isi.length && Math.abs(jml - total) < 0.005 ? ' dari ' + isi.length + ' kabupaten' : '') : '')) + '</small></div>';
     };
     var kosong = baris.length - isi.length, akhir = isi[isi.length - 1], simpul = '';
     if (isi.length && t) {
@@ -3271,9 +3300,10 @@
       simpul = ok + ' dari ' + isi.length + ' kabupaten ' + (kosong ? 'yang mengisi ' : '') + 'mencapai target.' + (rvgNada(i, akhir.x[2]) === 'ok' ? '' : ' Paling jauh: <b>' + esc(akhir.k) + '</b>, ' + kata(akhir.x[2]) + '.');
     } else if (isi.length > 1) simpul = 'Tertinggi <b>' + esc(isi[0].k) + '</b> (' + rvTeks(i, isi[0].x[2]) + '), terendah <b>' + esc(akhir.k) + '</b> (' + rvTeks(i, akhir.x[2]) + ').';
     if (isi.length && kosong) simpul += ' ' + kosong + ' kabupaten belum mengisi.';
-    return '<div class="rvg-h"><div><h2>' + esc(i.n) + '</h2><span>' + esc(M.label) + ' · ' + (t ? 'target ' + (i.ar ? '≤ ' : '≥ ') + fmtNum(t) + esc(sat) : 'tanpa target') + '</span></div><div class="rvg-b ' + rvgNada(i, i.pv[2]) + '"><b>' + (ada(i.pv) ? rvTeks(i, i.pv[2]) + esc(satP ? '%' : '') : '—') + '</b><span>Provinsi' + (satP || !sat ? '' : ' ·' + esc(sat)) + '</span></div></div>' +
-      (simpul ? '<p class="rvg-s">' + simpul + '</p>' : '') + '<div class="rvg-g">' + baris.map(function (b, n) { return satu(b.k, b.x, b.q, n); }).join('') + satu('Provinsi', i.pv, i.qp, baris.length, true) + '</div>' +
-      (t ? '<p class="rvg-lg"><span><i class="ok"></i>Mencapai target</span><span><i class="mid"></i>Hampir (minimal 85% target)</span><span><i class="lo"></i>Di bawah target</span><span><i class="tt"></i>Target</span></p>' : '') + cat;
+    return '<div class="rvg-h"><h2>' + esc(i.n) + '</h2><span>' + esc(M.label) + ' · ' + (t ? 'target ' + (i.ar ? '≤ ' : '≥ ') + fmtNum(t) + esc(sat) : 'tanpa target') + '</span></div>' +
+      (simpul ? '<p class="rvg-s">' + simpul + '</p>' : '') + '<div class="rvg-gg' + (penuh ? ' penuh' : '') + (baris.length ? '' : ' satu') + '">' + kotak() + (baris.length ? '<div class="rvg-g">' + baris.map(function (b, n) { return satu(b.k, b.x, b.q, n); }).join('') + '</div>' : '') + '</div>' +
+      (t ? '<p class="rvg-lg">' + (i.ar ? ['Sesuai batas', 'Sedikit melewati batas', 'Jauh melewati batas'] : ['Mencapai target', 'Hampir (minimal 85% target)', 'Di bawah target']).map(function (s, n) { return '<span><i class="' + ['ok', 'mid', 'lo'][n] + '"></i>' + s + '</span>'; }).join('') +
+        '<span><i class="pk"></i>Pekat: ' + (i.ar ? 'kelebihan' : 'kekurangan') + '</span><span><i class="tt"></i>' + (i.ar ? 'Batas ' : 'Target ') + fmtNum(t) + esc(sat) + '</span></p>' : '') + cat;
   }
   document.addEventListener('click', function (ev) {   // "Tulis di Isi Data": buka indikator yang sama pada periode yang sama
     var b = ev.target.closest && ev.target.closest('[data-rvgisi]'); if (!b) return;
