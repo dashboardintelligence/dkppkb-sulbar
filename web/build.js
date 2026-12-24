@@ -29,6 +29,11 @@ let html = rd('Index.html')
   .replace(/data-sub="<\?= subApp \?>"/, 'data-sub="provsulbar"')
   .replace(/<\?!= include\('Stylesheet'\) \?>/, () => '<link rel="stylesheet" href="' + namaCss + '">')
   .replace(/<\?!= include\('JavaScript'\) \?>/, () => '<script>' + cfgRingkas + 'window.DKPPKB_VER=' + JSON.stringify(versi) + ';</script>\n  <script src="' + namaJs + '"></script>');
+// Identitas aplikasi: membuat browser menampilkan tombol pasang di kolom alamat (ikon di desktop / layar utama HP)
+const manifest = { id: '/', name: 'Datakes provsulbar', short_name: 'Datakes', description: 'Data dan capaian indikator kesehatan Provinsi Sulawesi Barat', lang: 'id', start_url: '/', scope: '/', display: 'standalone',
+  theme_color: '#0a6672', background_color: '#f7f9fa',
+  icons: [{ src: '/ikon/ikon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/ikon/ikon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/ikon/ikon-penuh-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+html = html.replace('</title>', () => '</title>\n  <link rel="manifest" href="/manifest.webmanifest">\n  <link rel="apple-touch-icon" href="/ikon/ikon-apple-180.png">\n  <meta name="apple-mobile-web-app-title" content="Datakes">\n  <meta name="theme-color" content="#0a6672">');
 if (/<\?/.test(html)) throw new Error('Masih ada tag template di Index.html');
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -37,4 +42,6 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, namaCss), css);
 fs.writeFileSync(path.join(OUT, namaJs), js);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), JSON.stringify(manifest));
+fs.cpSync(path.join(__dirname, 'ikon'), path.join(OUT, 'ikon'), { recursive: true });
 console.log('Selesai: ' + OUT + ' · ' + namaJs + ' ' + Math.round(js.length / 1024) + ' KB · ' + namaCss + ' ' + Math.round(css.length / 1024) + ' KB · index.html ' + Math.round(html.length / 1024) + ' KB');

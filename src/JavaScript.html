@@ -1428,6 +1428,21 @@
   }
   function salamWaktu() { var j = new Date().getHours(); return j >= 4 && j < 11 ? ['Selamat pagi', 'pagi'] : j >= 11 && j < 15 ? ['Selamat siang', 'siang'] : j >= 15 && j < 18 ? ['Selamat sore', 'sore'] : ['Selamat malam', 'malam']; }
   function namaDepan() { var n = String((AppState.user || {}).nama || '').replace(/^(dr|drg|ns|h|hj|ir)\.?\s+/i, '').trim(); return n.split(/\s+/)[0] || n; }
+  /* ---------- Pasang aplikasi: ikon di desktop atau layar utama HP ---------- */
+  var PASANG = null;   // tawaran pasang dari browser (Chrome / Edge); tidak ada bila sudah terpasang
+  window.addEventListener('beforeinstallprompt', function (ev) { PASANG = ev; });
+  window.addEventListener('appinstalled', function () { PASANG = null; $$('[data-act=pasang]').forEach(function (b) { b.hidden = true; }); toast('Aplikasi terpasang. Buka lewat ikon Datakes.', 'ok'); });
+  function pasangCara() {   // Safari tidak punya tombol pasang: tampilkan langkahnya
+    if (!$('link[rel=manifest]') || navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) return '';
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return PASANG ? 'tombol' : ios ? 'ios' : /Macintosh/.test(ua) && /Version\/\d+.*Safari/.test(ua) ? 'mac' : '';
+  }
+  function pasangAplikasi() {
+    var c = pasangCara(); profilTutup();
+    if (c === 'tombol') { var p = PASANG; PASANG = null; p.prompt(); return; }
+    if (c) openModal('Pasang aplikasi', '<ol class="psg">' + (c === 'ios' ? '<li>Tekan tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen).</li><li>Tekan <b>Tambah</b>. Ikon Datakes muncul di layar utama.</li>'
+      : '<li>Di bilah menu Safari, buka <b>File</b>.</li><li>Pilih <b>Tambahkan ke Dock</b> (Add to Dock).</li><li>Tekan <b>Tambah</b>. Ikon Datakes muncul di Dock.</li>') + '</ol>');
+  }
   function profilBuka() {
     var u = AppState.user; if (!u) return;
     var sp = AppState.sapaan || {}, el = $('#profil-laci');
@@ -1441,7 +1456,7 @@
       '<div class="pl-f"><span class="md-lbl">Nama pengguna</span><div class="md-inp md-ro">' + esc(u.username) + '</div><small class="md-s2">Hanya admin yang bisa mengubah</small></div>' +
       '<div class="pl-f"><span class="md-lbl">Peran' + (sp.tim ? ' · Tim Kerja' : u.bidang ? ' · Bidang' : '') + '</span><div class="md-inp md-ro">' + esc((sp.jabatan || ROLE_LABEL[u.role] || u.role) + (sp.tim ? ' · ' + sp.tim.replace(/^Tim Kerja /, '') : u.bidang ? ' · ' + u.bidang : '')) + '</div></div>' +
       '<p class="form-msg" role="alert"></p><button type="button" class="md-btn md-btn-a pl-simpan" data-act="profil-simpan">Simpan</button>' +
-      '<div class="pl-menu"><button type="button" data-nav="pengaturan">🔑 Ubah kata sandi</button><button type="button" class="theme-btn" data-act="theme">🌓 Tema: <b class="theme-lbl"></b></button><button type="button" data-act="logout">↩︎ Keluar</button></div></div>';
+      '<div class="pl-menu"><button type="button" data-nav="pengaturan">🔑 Ubah kata sandi</button><button type="button" class="theme-btn" data-act="theme">🌓 Tema: <b class="theme-lbl"></b></button>' + (pasangCara() ? '<button type="button" data-act="pasang">⤓ Pasang aplikasi</button>' : '') + '<button type="button" data-act="logout">↩︎ Keluar</button></div></div>';
     $$('[data-pav]', el).forEach(function (a) { avatarIsi(a, true); });
     if (window.DkTheme) window.DkTheme.refresh();
     document.documentElement.classList.add('profil-buka'); el.classList.add('on');
@@ -3439,6 +3454,7 @@
       case 'acc-tab': { var at = el.closest('.im-acc'); if (at) accTab(at, el.getAttribute('data-tab')); break; }
       case 'acc-all': { var on = el.getAttribute('data-v') === '1'; $$('.im-acc').forEach(function (a) { accBuka(a, on); }); break; }
       case 'theme': window.DkTheme.next(); break;
+      case 'pasang': pasangAplikasi(); break;
       case 'reload': navigateTo(AppState.page, AppState.params); break;
       case 'minta-salin': if (MINTA_D) salinTeks(MINTA_D.id); break;
       case 'minta-lacak': landShow('lacak'); if (MINTA_D) { $('#lk-id').value = MINTA_D.id; $('#lk-kontak').value = MINTA_D.hp; } break;
