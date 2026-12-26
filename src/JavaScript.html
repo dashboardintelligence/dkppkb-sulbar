@@ -2903,21 +2903,27 @@
   function ssgBaris() { return $$('form.ssg-form tbody tr[data-ind]').map(function (tr) { return $$('.ssg-in', tr); }); }
   function ssgKotak(ind, kab, f) { return $('#form-ssg tr[data-ind="' + ind + '"] .ssg-in[data-kab="' + kab + '"][data-f="' + f + '"]'); }
   function ssgKotor() { return !!$('form.ssg-form .ssg-in.chg, form.ssg-form .fi-cat.chg, #form-lbr .lbr-in.chg'); }
-  function ssgCek(inp) {
+  /** Sebutan pembanding: "triwulan sebelumnya" hanya bila angka itu memang akhir periode tepat sebelumnya; selain itu "isian terakhir". */
+  function ssgLalu(b) {
+    var m = ssgMeta() || {}, l = m.label || '', p = /^TW/i.test(l) ? ['triwulan', 3] : /^Sem/i.test(l) ? ['semester', 6] : ['bulan', 1];
+    return BLN_ID.indexOf(b) + 1 === Number(m.bulan) - p[1] ? p[0] + ' sebelumnya' : 'isian terakhir';
+  }
+  function ssgCek(inp, awal) {   // awal: angka tersimpan diperiksa saat halaman dibuka; hanya peringatan, tidak menahan Simpan
     if (!inp.hasAttribute('data-t')) inp.setAttribute('data-t', inp.title || '');
-    var v = angkaKab(inp.value), bad = isNaN(v), pesan = 'Bukan angka', pendekB = 'bukan angka', tr = inp.closest('tr'), akum = tr.getAttribute('data-akum') || 'persentase', warn = '', pendek = '';
+    var v = angkaKab(inp.value), bad = isNaN(v), pesan = 'Bukan angka', pendekB = 'bukan angka', tr = inp.closest('tr'), akum = tr.getAttribute('data-akum') || 'persentase', warn = '', pendek = '', jelas = '';
     if (!bad && inp.getAttribute('data-f') === 'r' && v !== null) {
       var s = ssgKotak(tr.getAttribute('data-ind'), inp.getAttribute('data-kab'), 's'), sv = s ? angkaKab(s.value) : null;
       if (tr.hasAttribute('data-dua')) { bad = !s || sv === null; pesan = 'Isi ' + (s ? s.placeholder : 'sasaran') + ' lebih dulu'; pendekB = 'isi sasaran dulu'; }
       // peringatan (tetap bisa disimpan): melebihi sasaran, atau turun dari periode sebelumnya padahal kumulatif
-      if (!bad && akum === 'persentase' && sv !== null && !isNaN(sv) && v > sv) { warn = 'Realisasi lebih besar dari sasaran (' + fmtNum(sv) + ')'; pendek = 'melebihi sasaran'; }
+      if (!bad && akum === 'persentase' && sv !== null && !isNaN(sv) && v > sv) { warn = 'Realisasi lebih besar dari sasaran (' + fmtNum(sv) + ')'; pendek = 'melebihi sasaran'; jelas = 'melebihi sasaran (' + fmtNum(sv) + ')'; }
       var pv = ((ssgMeta() || {}).prev || {})[tr.getAttribute('data-ind') + '|' + inp.getAttribute('data-kab')];
-      if (!bad && !warn && tr.hasAttribute('data-kum') && pv && v < pv.r) { warn = 'Lebih kecil dari angka ' + pv.b + ' (' + fmtNum(pv.r) + '); angka kumulatif biasanya tidak turun'; pendek = 'turun dari ' + fmtNum(pv.r); }
+      if (!bad && !warn && tr.hasAttribute('data-kum') && pv && v < pv.r) { warn = 'Lebih kecil dari angka ' + pv.b + ' (' + fmtNum(pv.r) + '); angka kumulatif biasanya tidak turun'; pendek = 'turun dari ' + fmtNum(pv.r); jelas = 'turun dari ' + ssgLalu(pv.b) + ' (' + fmtNum(pv.r) + ', s.d. ' + pv.b + ')'; }
       // lonjakan lebih dari 3× angka periode lalu: biasanya salah ketik (kelebihan satu digit)
-      if (!bad && !warn && pv && pv.r > 0 && v > pv.r * 3) { warn = 'Lebih dari 3× angka ' + pv.b + ' (' + fmtNum(pv.r) + '); pastikan tidak salah ketik'; pendek = 'naik ' + fmtNum(Math.round(v / pv.r * 10) / 10) + '× dari ' + pv.b.slice(0, 3); }
+      if (!bad && !warn && pv && pv.r > 0 && v > pv.r * 3) { warn = 'Lebih dari 3× angka ' + pv.b + ' (' + fmtNum(pv.r) + '); pastikan tidak salah ketik'; pendek = 'naik ' + fmtNum(Math.round(v / pv.r * 10) / 10) + '× dari ' + pv.b.slice(0, 3); jelas = 'naik ' + fmtNum(Math.round(v / pv.r * 10) / 10) + '× dari ' + ssgLalu(pv.b) + ' (' + fmtNum(pv.r) + ', s.d. ' + pv.b + ')'; }
     }
     if (!bad && v === null && inp.hasAttribute('data-b') && inp.getAttribute('data-o') !== '') { bad = true; pesan = 'Isian yang sudah tersimpan tidak bisa dikosongkan di sini. Pakai Tampilan lengkap.'; pendekB = 'tak bisa dikosongkan'; }
-    inp.setAttribute('data-wk', bad ? pendekB : warn ? pendek : '');
+    if (awal) bad = false;
+    inp.setAttribute('data-wk', bad ? pendekB : warn ? pendek : ''); inp.setAttribute('data-wj', bad ? pendekB : jelas);
     inp.classList.toggle('bad', bad);
     inp.classList.toggle('warn', !bad && !!warn);
     inp.classList.toggle('chg', inp.value.trim() !== inp.getAttribute('data-o'));
@@ -2927,7 +2933,7 @@
     ssgCek(inp);
     if (inp.getAttribute('data-f') === 's') { var r = ssgKotak(inp.closest('tr').getAttribute('data-ind'), inp.getAttribute('data-kab'), 'r'); if (r) ssgCek(r); }
     ssgWarna(inp.closest('tr'));
-    ssgHitung(inp.closest('tr')); ssgProgNanti();
+    ssgHitung(inp.closest('tr')); fiRingkas(inp.closest('tr')); ssgProgNanti();
     if (inp.closest('tr').classList.contains('ssg-aktif')) ssgFokus(inp.closest('tr'));
   }
   /** Fokus baris: panel ringkas indikator yang sedang diisi (target, provinsi periode ini dan periode lalu, kabupaten yang belum diisi). */
@@ -2994,12 +3000,10 @@
       if (isi && kabU) { n++; R += r; if (dua) S += s; }   // Provinsi yang diketik langsung tidak ikut direkap
       var cap = $('.ssg-cap', u); if (!cap) return;
       var wEl = $$('.ssg-in', u).filter(function (x) { return x.getAttribute('data-wk'); }).sort(function (a, b) { return b.classList.contains('bad') - a.classList.contains('bad'); })[0];
-      if (wEl) { cap.className = 'ssg-cap cek' + (wEl.classList.contains('bad') ? ' bad' : ''); cap.innerHTML = '<i class="ssg-dot lo"></i>' + esc(wEl.getAttribute('data-wk')); cap.title = wEl.title; return; }
-      cap.title = '';
-      var p = isi && dua && s > 0 ? bulat(s, r) : null, nd = nada(p);
-      cap.className = 'ssg-cap' + (nd === 'lo' ? ' lo' : '');
-      cap.innerHTML = p === null ? '' : (nd ? '<i class="ssg-dot ' + nd + '"></i>' : '') + fmtNum(p) + (sat === '%' ? '%' : '');
-      if (p !== null && sat !== '%' && sat.trim()) cap.title = fmtNum(p) + sat;
+      var p = isi && dua && s > 0 ? bulat(s, r) : null, nd = nada(p), pt = p === null ? '' : '<span>' + (nd ? '<i class="ssg-dot ' + nd + '"></i>' : '') + fmtNum(p) + (sat === '%' ? '%' : '') + '</span>';
+      cap.className = 'ssg-cap' + (wEl ? ' cek' + (wEl.classList.contains('bad') ? ' bad' : '') : '') + (nd === 'lo' ? ' lo' : '');
+      cap.innerHTML = pt + (wEl ? '<small>' + esc(wEl.getAttribute('data-wk')) + '</small>' : '');   // persen tetap tampil, peringatan kecil di bawahnya
+      cap.title = wEl ? wEl.title : p !== null && sat !== '%' && sat.trim() ? fmtNum(p) + sat : '';
     });
     var K = ub.length, ter = $('.ssg-ter', tr);
     if (ter) { ter.textContent = nIsi + '/' + K; ter.classList.toggle('penuh', K > 0 && nIsi === K); }
@@ -3048,7 +3052,7 @@
   function ssgBatal() {
     $$('form.ssg-form .ssg-in').forEach(function (i) { i.value = i.getAttribute('data-o'); i.classList.remove('chg', 'bad', 'warn'); i.removeAttribute('data-wk'); if (i.hasAttribute('data-t')) i.title = i.getAttribute('data-t'); });
     $$('form.ssg-form .fi-cat').forEach(function (i) { i.value = i.getAttribute('data-o'); i.classList.remove('chg'); });
-    ssgHitungSemua(true); ssgStatus();
+    ssgHitungSemua(true); fiPeriksa($('#form-ssg tr.fi-ind:not([hidden])')); ssgStatus();
   }
   function ssgPindah(inp, arah) {
     // pindah ke kotak kabupaten & jenis yang sama di baris atas/bawah; lewati kotak yang tidak bisa diisi
@@ -3110,19 +3114,23 @@
   /** Templat Excel (CSV ber-pemisah titik koma): satu baris per indikator, kolom Sasaran & Realisasi per kabupaten, berisi angka saat ini. */
   function ssgUnduh() {
     var mt = ssgMeta() || { kab: [] }, q = function (s) { s = String(s == null ? '' : s); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // isi templat = indikator yang sedang tampil di daftar kiri (mengikuti pencarian dan saringan)
+    var daftar = fiUrut(), brs = $$('form.ssg-form tbody tr[data-ind]').filter(function (tr) { return daftar.indexOf(tr.getAttribute('data-ind')) >= 0; });
+    if (!brs.length) { toast('Tidak ada indikator di daftar. Ubah pencarian atau saringannya dulu.', 'err'); return; }
+    var kab = mt.kab.concat(brs.some(function (tr) { return $('.ssg-in[data-kab="Provinsi"]', tr); }) ? ['Provinsi'] : []);
     var head = ['ID', 'Indikator', 'Akumulasi'];
-    mt.kab.forEach(function (k) { head.push(k + ' Sasaran', k + ' Realisasi'); });
+    kab.forEach(function (k) { head.push(k + ' Sasaran', k + ' Realisasi'); });
     var rows = [head.map(q).join(';')];
-    $$('form.ssg-form tbody tr[data-ind]').forEach(function (tr) {
-      if (tr.hidden) return;
-      var r = [tr.getAttribute('data-ind'), $('th', tr).childNodes[0].textContent.trim(), tr.getAttribute('data-akum')];
-      mt.kab.forEach(function (k) { var s = ssgKotak(tr.getAttribute('data-ind'), k, 's'), x = ssgKotak(tr.getAttribute('data-ind'), k, 'r'); r.push(s && !s.disabled ? s.value : '', x ? x.value : ''); });
+    brs.forEach(function (tr) {
+      var r = [tr.getAttribute('data-ind'), $('.ssg-nm', tr).textContent.trim(), tr.getAttribute('data-akum')];
+      kab.forEach(function (k) { var s = ssgKotak(tr.getAttribute('data-ind'), k, 's'), x = ssgKotak(tr.getAttribute('data-ind'), k, 'r'); r.push(s && !s.disabled ? s.value : '', x ? x.value : ''); });
       rows.push(r.map(q).join(';'));
     });
     var blob = new Blob(['\ufeffsep=;\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'Templat Isi Data ' + (mt.label || '') + (mt.kab.length === 1 ? ' ' + mt.kab[0] : '') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Templat ' + brs.length + ' indikator diunduh.', 'ok');
   }
   /** Baca templat yang diunggah lalu isikan ke kotak (belum tersimpan sampai menekan Simpan). */
   function ssgUnggah(file) {
@@ -3138,7 +3146,7 @@
         head.forEach(function (h, j) {
           var m = /^(.*) (Sasaran|Realisasi)$/.exec(h.trim()); if (!m) return;
           var el = ssgKotak(id, m[1], m[2] === 'Sasaran' ? 's' : 'r');
-          if (el && !el.disabled && c[j] !== undefined && String(c[j]).trim() !== el.value.trim()) { el.value = String(c[j]).trim(); ssgCekBaris(el); n++; }
+          if (el && !el.disabled && c[j] !== undefined && String(c[j]).trim() && String(c[j]).trim() !== el.value.trim()) { el.value = String(c[j]).trim(); ssgCekBaris(el); n++; }
         });
       });
       ssgStatus();
@@ -3298,10 +3306,88 @@
   }
   window.addEventListener('beforeunload', function (ev) { if (ssgKotor()) { ev.preventDefault(); ev.returnValue = ''; } });
   /* ---------- Isi Data: formulir per indikator ---------- */
+  /** Angka yang sudah tersimpan ikut diperiksa saat indikatornya dibuka, bukan hanya saat diketik. */
+  function fiPeriksa(tr) {
+    if (!tr) return;
+    $$('.ssg-in[data-f="r"]:not(.chg):not(.bad)', tr).forEach(function (x) { ssgCek(x, true); });
+    ssgHitung(tr, true); fiRingkas(tr);
+  }
+  /** Nama periode tepat sebelumnya ("TW III"); kosong pada periode pertama tahun itu. */
+  function fiLaluNama(m) {
+    var l = (m && m.label) || '', b = Number(m && m.bulan) || 0;
+    if (/^TW/i.test(l)) return b > 3 ? 'TW ' + ['I', 'II', 'III'][b / 3 - 2] : '';
+    if (/^Sem/i.test(l)) return b > 6 ? 'Semester 1' : '';
+    return b > 1 ? BLN_ID[b - 2] : '';
+  }
+  function fiSlAktif() { var c = $('#ssg-sl'); return !!c && c.checked; }
+  /** Tombol unduh dan unggah digabung menjadi satu menu "Templat"; tombol aslinya dipindah ke dalam menu. */
+  function fiTplPasang() {
+    var tp = $('.ssg-tpl'), u = tp && $('[data-act="ssg-unduh"]', tp), g = tp && $('[data-act="ssg-unggah"]', tp);
+    if (!u || !g || $('.tpl-w', tp)) return;   // semua indikator terkunci: hanya ada Unduh, tidak perlu menu
+    var w = document.createElement('div'); w.className = 'tpl-w';
+    w.innerHTML = '<button type="button" class="btn btn-ghost btn-sm tpl-b" aria-expanded="false" aria-controls="tpl-m"><span class="ic" aria-hidden="true">description</span>Templat<span class="ic tpl-p" aria-hidden="true">expand_more</span></button><div class="tpl-m" id="tpl-m" hidden></div>';
+    tp.insertBefore(w, u);
+    var b = $('.tpl-b', w), m = $('.tpl-m', w);
+    [u, g].forEach(function (x) { x.className = 'tpl-i'; m.appendChild(x); });
+    u.lastChild.textContent = 'Unduh templat';
+    b.addEventListener('click', function () { if (m.hidden) { b.setAttribute('aria-expanded', 'true'); m.hidden = false; popTumbuh(m, b); } else fiTplTutup(); });
+    w.addEventListener('focusout', function (ev) { if (ev.relatedTarget && !w.contains(ev.relatedTarget)) fiTplTutup(); });
+  }
+  function fiTplTutup() { var b = $('.tpl-b'), m = $('.tpl-m'); if (!m || m.hidden) return false; m.hidden = true; b.setAttribute('aria-expanded', 'false'); return true; }
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('.tpl-b')) fiTplTutup(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && fiTplTutup()) $('.tpl-b').focus(); });
+  /** Centang "Sasaran TW ..." di samping tombol templat; pilihannya diingat selama tab terbuka. */
+  function fiSlPasang() {
+    var tp = $('.ssg-tpl'), nm = fiLaluNama(ssgMeta()); if (!tp || !nm || $('#ssg-sl')) return;
+    var kt = $$('.muted', tp.parentNode).filter(function (x) { return x.textContent.indexOf(', kecuali bertanda') > 0; })[0]; if (kt) { kt.title = kt.textContent; kt.textContent = kt.textContent.replace(', kecuali bertanda isian bulanan', ''); }   // beri tempat agar tombol tetap sebaris
+    var on = false; try { on = sessionStorage.getItem('dkppkb_sl') === '1'; } catch (e) { }
+    tp.insertAdjacentHTML('afterbegin', '<label class="btn btn-ghost btn-sm ssg-slc"><input type="checkbox" id="ssg-sl"' + (on ? ' checked' : '') + '>Sasaran ' + esc(nm) + '</label>');
+    $('#ssg-sl').addEventListener('change', function () { try { sessionStorage.setItem('dkppkb_sl', this.checked ? '1' : '0'); } catch (e) { } fiSasaran($('#form-ssg tr.fi-ind:not([hidden])')); });
+  }
+  /** Kolom sasaran periode sebelumnya di samping kotak Sasaran; tekan angkanya untuk menyalin. */
+  function fiSasaran(tr) {
+    if (!tr) return;
+    $$('.ssg-sl, .fi-slb', tr).forEach(function (x) { x.remove(); }); tr.classList.remove('sl');
+    if (!fiSlAktif()) return;
+    var m = ssgMeta() || {}, nm = fiLaluNama(m), id = tr.getAttribute('data-ind'), tab = $('.fi-tab', tr), hd = $('.fi-hd', tr), ada = 0, bisa = 0;
+    var br = $$('.ssg-ub[data-kab]', tr).map(function (u) { var v = (m.prev || {})[id + '|' + u.getAttribute('data-kab')], y = $('.ssg-s', u); v = v && Number(v.s) > 0 ? v : null; if (v) { ada++; if (y && !y.disabled) bisa++; } return { u: u, v: v, y: y }; });
+    var dua = tr.hasAttribute('data-dua');
+    var ket = !dua ? 'Indikator ini tidak memakai sasaran.' : !ada ? 'Belum ada sasaran ' + nm + ' untuk indikator ini.' : bisa ? 'Tekan angka ' + nm + ' untuk menyalinnya ke kotak Sasaran.' : 'Sasaran ' + nm + ' hanya untuk dilihat.';
+    tab.insertAdjacentHTML('beforebegin', '<div class="fi-slb"><span>' + esc(ket) + '</span>' + (dua && bisa ? '<button type="button" class="btn btn-ghost btn-sm" data-sl-semua>Salin semua</button>' : '') + '</div>');
+    if (!dua || !ada) return;
+    tr.classList.add('sl');
+    hd.children[3].insertAdjacentHTML('beforebegin', '<span class="ssg-sl">' + esc(nm) + '</span>');
+    br.forEach(function (x) {
+      if (!x.v) { x.u.insertAdjacentHTML('beforeend', '<span class="ssg-sl kosong">—</span>'); return; }
+      var lain = BLN_ID.indexOf(x.v.b) + 1 !== Number(m.bulan) - (/^TW/i.test(m.label) ? 3 : /^Sem/i.test(m.label) ? 6 : 1), k = x.u.getAttribute('data-kab');
+      x.u.insertAdjacentHTML('beforeend', '<button type="button" class="ssg-sl" data-nm="' + esc(nm) + '" data-v="' + x.v.s + '" title="Salin sasaran s.d. ' + esc(x.v.b) + '" aria-label="Salin sasaran ' + esc(k) + ' s.d. ' + esc(x.v.b) + ': ' + fmtNum(x.v.s) + '">' + fmtNum(x.v.s) + (lain ? '<small>' + esc(x.v.b.slice(0, 3)) + '</small>' : '') + '</button>');
+    });
+    fiSlSegar(tr);
+  }
+  function fiSlSegar(tr) {
+    var a = tr ? $$('button.ssg-sl', tr) : []; if (!a.length) return;
+    var sisa = 0;
+    a.forEach(function (b) { var y = $('.ssg-s', b.parentNode); b.disabled = !y || y.disabled || angkaKab(y.value) === Number(b.getAttribute('data-v')); if (y && !y.disabled && !y.value.trim()) sisa++; });
+    var s = $('[data-sl-semua]', tr); if (s) s.disabled = !sisa;
+  }
+  function fiSlSalin(b) {
+    var y = $('.ssg-s', b.parentNode); if (!y || y.disabled) return null;
+    var v = b.getAttribute('data-v'); y.value = /^\d+$/.test(v) ? fmtNum(v) : v.replace('.', ','); y.dispatchEvent(new Event('input', { bubbles: true })); return y;
+  }
+  /** Satu baris di bawah tabel: kabupaten mana yang perlu diperiksa dan sebabnya; nama kabupaten membuka kotaknya. */
+  function fiRingkas(tr) {
+    fiSlSegar(tr);
+    var pr = tr && $('.fi-prov', tr); if (!pr) return;
+    var el = $('.fi-ring', tr), a = $$('.ssg-in', tr).filter(function (x) { return x.getAttribute('data-wk'); });
+    if (!a.length) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('p'); el.className = 'fi-ring'; pr.parentNode.insertBefore(el, pr.nextSibling); }
+    el.innerHTML = 'Periksa ' + a.length + ' angka: ' + a.map(function (x) { var k = x.getAttribute('data-kab'); return '<button type="button" data-ke="' + esc(k) + '|' + x.getAttribute('data-f') + '">' + esc(k) + '</button> ' + esc(x.getAttribute('data-wj') || x.getAttribute('data-wk')); }).join('; ');
+  }
   function fiPilih(id, fokus) {
     var trs = $$('#form-ssg tr.fi-ind'); if (!trs.length) return;
     var tr = trs.filter(function (x) { return x.getAttribute('data-ind') === id; })[0] || trs[0];
     trs.forEach(function (x) { x.hidden = x !== tr; });
+    fiSasaran(tr); fiPeriksa(tr);
     $$('.fi-it').forEach(function (b) { var on = b.getAttribute('data-fi') === tr.getAttribute('data-ind'); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     var it = $('.fi-it.on'), ls = $('.fi-list');
     if (it && ls) { var ri = it.getBoundingClientRect(), rl = ls.getBoundingClientRect(); if (ri.top < rl.top || ri.bottom > rl.bottom) ls.scrollTop += ri.top - rl.top - 40; }
@@ -3314,6 +3400,7 @@
   function fiKe(arah) { var u = fiUrut(), i = u.indexOf(fiAktif()), n = u[i + arah]; if (n) fiPilih(n, true); else toast(arah > 0 ? 'Ini indikator terakhir di daftar.' : 'Ini indikator pertama di daftar.', 'ok'); }
   function fiMulai() {
     if (!$('.fi-list')) return;
+    fiTplPasang(); fiSlPasang();
     var s = ''; try { s = sessionStorage.getItem('dkppkb_fi') || ''; } catch (e) { }
     if (!s || !$('#form-ssg tr.fi-ind[data-ind="' + s + '"]')) { var b = $$('#form-ssg tr.fi-ind').filter(function (x) { return !x.classList.contains('ssg-penuh'); })[0]; s = b ? b.getAttribute('data-ind') : ''; }
     fiPilih(s, false);
@@ -3335,6 +3422,14 @@
   }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-fi]'); if (b) { fiPilih(b.getAttribute('data-fi'), true); return; }
+    var sl = ev.target.closest && ev.target.closest('button.ssg-sl, [data-sl-semua]');
+    if (sl) {
+      if (sl.classList.contains('ssg-sl')) { var sy = fiSlSalin(sl); if (sy) { sy.focus(); sy.select(); } }
+      else { var sn = $$('button.ssg-sl', sl.closest('tr')).filter(function (x) { var y = $('.ssg-s', x.parentNode); return y && !y.disabled && !y.value.trim() && fiSlSalin(x); }).length; toast(sn + ' sasaran disalin, belum disimpan.', 'ok'); }
+      return;
+    }
+    var ke = ev.target.closest && ev.target.closest('.fi-ring [data-ke]');
+    if (ke) { var kk = ke.getAttribute('data-ke').split('|'), ki = $$('.ssg-in', ke.closest('tr')).filter(function (x) { return x.getAttribute('data-kab') === kk[0] && x.getAttribute('data-f') === kk[1]; })[0]; if (ki) { ki.focus(); ki.select(); } return; }
     var p = ev.target.closest && ev.target.closest('[data-perjn]');
     if (p) { var box = p.closest('.per-pick'), sj = box && $('.per-jn', box); if (sj && sj.value !== p.getAttribute('data-perjn')) { sj.value = p.getAttribute('data-perjn'); perGanti(sj); } }
   });
