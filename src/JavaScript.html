@@ -46,7 +46,7 @@
   };
   function ikonMenu(id) {
     var k = IKON_MENU[id]; if (!k) return '';
-    return '<svg class="ik-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="--il:' + k[2] + ';--ic:' + k[3] + '"><g>' + k[0] + '</g><g class="b">' + k[1] + '</g></svg>';
+    return '<svg class="ik-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g>' + k[0] + '</g><g class="b">' + k[1] + '</g></svg>';
   }
   var BOTTOM = [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -398,25 +398,82 @@
   function toast(msg, type) {
     var t = $('#toast');
     t.textContent = msg; t.className = 'toast ' + (type || ''); t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+    muncul(t, 0, 18);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () {
+      if (!gerakBoleh()) { t.hidden = true; return; }
+      var a = t.animate([{ opacity: 1 }, { opacity: 0, translate: '0 8px' }], { duration: 110 }), n = toastTimer; a.onfinish = function () { if (n === toastTimer) t.hidden = true; };
+    }, 4200);
   }
   function busy(on) { show($('#loader'), on); }
 
   /* ---------- modal ---------- */
-  var lastFocus = null;
-  function openModal(title, html, wide) {
+  var lastFocus = null, klikAkhir = null;
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button,a,[data-act],summary,tr'); if (b && b.id !== 'modal-back' && !b.closest('#modal-root')) { klikAkhir = b; b._klik = Date.now(); } }, true);
+  /* Gerak pegas satu jenis: popup tumbuh dari tombol yang ditekan dan kembali ke sana saat ditutup. */
+  var GERAK_MS = 285;
+  function gerakBoleh() { return !!Element.prototype.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+  function pegas(u, z) { z = z || .72; var k = Math.sqrt(1 - z * z), w = 5.2 / z; return u >= 1 ? 1 : 1 - Math.exp(-z * w * u) * (Math.cos(w * k * u) + z / k * Math.sin(w * k * u)); }
+  function jarakAsal(m, asal) {
+    var a = asal && asal.isConnected && asal.getBoundingClientRect(), b = m.getBoundingClientRect();
+    return a && a.width && b.width ? { x: a.left + a.width / 2 - b.left - b.width / 2, y: a.top + a.height / 2 - b.top - b.height / 2, sx: a.width / b.width, sy: a.height / b.height } : { x: 0, y: 0, sx: .94, sy: .94 };
+  }
+  function popTumbuh(m, asal) {
+    if (!m || !gerakBoleh()) return;
+    var d = jarakAsal(m, asal), k = langkahPegas(function (p, u) { return { opacity: Math.min(1, .2 + u * 4), transformOrigin: '50% 50%', transform: 'translate(' + d.x * (1 - p) + 'px,' + d.y * (1 - p) + 'px) scale(' + (d.sx + (1 - d.sx) * p) + ',' + (d.sy + (1 - d.sy) * p) + ')' }; });
+    m.animate(k, { duration: GERAK_MS });
+    if (m.parentNode.id === 'modal-back') m.parentNode.animate([{ backgroundColor: 'transparent' }, {}], { duration: 140 });
+  }
+  /* tombol mengecil saat ditekan lalu memantul balik. Memakai properti scale/translate sendiri supaya tidak menimpa transform milik elemen. */
+  var pegang = null;
+  document.addEventListener('pointerdown', function (ev) {
+    var t = ev.target.closest && ev.target.closest('button,.btn,summary'); lepasTekan();
+    if (!t || t.disabled || ev.button || !gerakBoleh() || ev.target.closest('input,select,textarea,.mata')) return;
+    var s = t.offsetWidth > 260 ? .985 : .95;
+    pegang = { t: t, s: s, w: Date.now(), a: t.animate([{ scale: '1' }, { scale: String(s) }], { duration: 68, easing: 'ease-out', fill: 'forwards' }) };
+  }, true);
+  function lepasTekan() {
+    var d = pegang; if (!d) return; pegang = null;
+    setTimeout(function () { d.a.cancel(); if (d.t.isConnected) d.t.animate(langkahPegas(function (p) { return { scale: String(d.s + (1 - d.s) * p) }; }, .36), { duration: 255 }); }, Math.max(0, 68 - (Date.now() - d.w)));
+  }
+  ['pointerup', 'pointercancel', 'dragend'].forEach(function (n) { document.addEventListener(n, lepasTekan, true); });
+  function langkahPegas(f, z) { var k = []; for (var i = 0; i <= 24; i++) k.push(f(pegas(i / 24, z), i / 24)); return k; }
+  function muncul(el, jeda, dy) {
+    if (!el || !gerakBoleh()) return;
+    dy = dy === undefined ? 4 : dy;
+    el.animate(langkahPegas(function (p, u) { return { opacity: Math.min(1, u * 3), translate: '0 ' + dy * (1 - p) + 'px', scale: String(.99 + .01 * p) }; }), { duration: GERAK_MS, delay: jeda || 0, fill: 'backwards' });
+  }
+  /* kartu halaman muncul berurutan; hanya yang terlihat di layar */
+  function halamanMuncul() {
+    if (!gerakBoleh()) return;
+    var a = []; [].forEach.call($('#app-container').children, function (x) { if (x.matches('.db-grid,.md')) a.push.apply(a, x.children); else a.push(x); });
+    a.filter(function (x) { return x.offsetParent && x.getBoundingClientRect().top < window.innerHeight; }).slice(0, 12).forEach(function (x, i) { muncul(x, i * 15); });
+  }
+  function popSusut(back, asal) {   // back sudah dilepas dari #modal-root; hanya sisa gambar yang mengecil
+    var m = $('.modal', back), d = jarakAsal(m, asal);
+    $$('[id]', back).concat(back).forEach(function (e) { e.removeAttribute('id'); });
+    back.setAttribute('aria-hidden', 'true'); back.inert = true; back.style.pointerEvents = 'none';
+    back.animate([{}, { backgroundColor: 'transparent' }], { duration: 120, fill: 'forwards' });
+    m.animate([{ transform: 'none', opacity: 1 }, { opacity: .9, offset: .6 }, { transform: 'translate(' + d.x + 'px,' + d.y + 'px) scale(' + d.sx + ',' + d.sy + ')', opacity: 0 }], { duration: 120, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    setTimeout(function () { back.remove(); }, 130);
+  }
+  function openModal(title, html, wide, kelas) {
+    var ganti = $('#modal-root .modal'), asalLama = ganti && ganti._asal;   // popup yang berganti isi tidak tumbuh ulang dari tombol
     closeModal(true);
     lastFocus = document.activeElement;
     var root = $('#modal-root');
-    root.innerHTML = '<div class="modal-back" id="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"' + (wide ? ' style="max-width:760px"' : '') + '>' +
+    root.innerHTML = '<div class="modal-back" id="modal-back"><div class="modal' + (kelas ? ' ' + kelas : '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-title"' + (wide ? ' style="max-width:760px"' : '') + '>' +
       '<div class="modal-head"><h2 class="modal-title" id="modal-title">' + esc(title) + '</h2><button type="button" class="icon-btn" data-act="close-modal" aria-label="Tutup"><span class="ic" aria-hidden="true">close</span></button></div>' +
       '<div id="modal-body">' + html + '</div></div></div>';
     var f = $('#modal-body input:not([type=hidden]), #modal-body textarea, #modal-body select, #modal-body button', root);
-    setTimeout(function () { (f || $('.icon-btn', root)).focus(); }, 30);
+    setTimeout(function () { var x = f && f.isConnected ? f : $('.icon-btn', root); if (x) x.focus({ preventScroll: true }); }, 30);
+    var kotak = $('.modal', root), asal = ganti ? asalLama : klikAkhir && Date.now() - klikAkhir._klik < 15000 ? klikAkhir : null;
+    kotak._asal = asal; if (ganti) muncul(kotak); else popTumbuh(kotak, asal);
   }
   function closeModal(silent) {
     var root = $('#modal-root');
     if (!root.firstChild) return;
+    var back = root.firstChild, m = $('.modal', back);
+    if (!silent && m && gerakBoleh()) { document.body.appendChild(back); popSusut(back, m._asal); }
     root.innerHTML = '';
     if (!silent && lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { } }
   }
@@ -432,6 +489,12 @@
     de.setProperty('--pop-top', (top + 6) + 'px'); de.setProperty('--pop-right', kanan + 'px');
     var ph = $('#view-login .pop-panah'); if (ph) { ph.style.left = (r.left + r.width / 2 - 7) + 'px'; ph.style.top = (top - 1) + 'px'; }
   }
+  function landSusut(p) {   // kartu kembali ke tombol asalnya
+    if (!gerakBoleh() || !LAND.tombol) { p.hidden = true; return; }
+    var d = jarakAsal(p, LAND.tombol);
+    p._tutup = p.animate([{ transform: 'none', opacity: 1, transformOrigin: '50% 50%' }, { opacity: .9, offset: .6 }, { transform: 'translate(' + d.x + 'px,' + d.y + 'px) scale(' + d.sx + ',' + d.sy + ')', opacity: 0, transformOrigin: '50% 50%' }], { duration: 120, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    p._tutup.onfinish = function () { p.hidden = true; if (p._tutup) p._tutup.cancel(); p._tutup = null; };
+  }
   function landShow(w) {
     var tirai = $('#view-login .pop-tirai'), panah = $('#view-login .pop-panah'), menu = w === 'lacak' ? 'minta' : w;   // Lacak berada di dalam menu Minta Data
     show($('#land-pilih'), true);
@@ -439,17 +502,18 @@
       var lama = LAND.buka && $('#land-' + LAND.buka); LAND.buka = '';
       if (tirai) tirai.classList.remove('on'); if (panah) panah.classList.remove('on');
       $$('.lp-link[data-land]').forEach(function (l) { l.setAttribute('aria-expanded', 'false'); l.removeAttribute('aria-current'); });
-      if (lama && !lama.hidden) { lama.classList.remove('pop-masuk'); lama.classList.add('pop-keluar'); setTimeout(function () { if (!LAND.buka) { lama.hidden = true; lama.classList.remove('pop-keluar'); } }, 180); }
+      if (lama && !lama.hidden) { landSusut(lama); }
       ['login', 'minta', 'lacak'].forEach(function (k) { var p = $('#land-' + k); if (p && p !== lama) p.hidden = true; });
       if (LAND.tombol && document.activeElement && document.activeElement.closest && document.activeElement.closest('.login-card')) { try { LAND.tombol.focus({ preventScroll: true }); } catch (e) { } }
       return;
     }
     var lanjut = (LAND.buka === 'minta' || LAND.buka === 'lacak') && menu === 'minta', p = $('#land-' + w);
     if (!lanjut || !LAND.tombol) { LAND.tombol = $('.lp-link[data-land="' + menu + '"]'); landLetak(LAND.tombol); }
-    ['login', 'minta', 'lacak'].forEach(function (k) { var x = $('#land-' + k); if (x && x !== p) { x.hidden = true; x.classList.remove('pop-masuk', 'pop-keluar'); } });
+    ['login', 'minta', 'lacak'].forEach(function (k) { var x = $('#land-' + k); if (x && x !== p) { x.hidden = true; } });
     if (p) {
-      p.hidden = false; p.classList.remove('pop-keluar'); p.setAttribute('role', 'dialog');
-      if (!lanjut) { p.classList.remove('pop-masuk'); void p.offsetWidth; p.classList.add('pop-masuk'); }
+      p.hidden = false; p.setAttribute('role', 'dialog');
+      if (p._tutup) { p._tutup.cancel(); p._tutup = null; }
+      if (lanjut) muncul(p); else popTumbuh(p, LAND.tombol);
       if (LAND.tombol) { var bt = LAND.tombol.getBoundingClientRect(), pr = p.getBoundingClientRect(); p.style.setProperty('--pop-x', Math.max(0, Math.min(pr.width, bt.left + bt.width / 2 - pr.left)) + 'px'); }
     }
     LAND.buka = w;
@@ -923,6 +987,33 @@
   }
   function accPulih() { Object.keys(ACC).forEach(function (id) { var art = $('.im-acc[data-acc="' + id + '"]'); if (art) accBuka(art, true, ACC[id]); else delete ACC[id]; }); }
   /* Header Beranda digambar dengan HTML/CSS (bukan gambar) agar tajam di semua layar dan ukuran teksnya bisa diatur. */
+  /* Penyederhanaan isi dari server: konteks data, peringkat 1-6, satuan level SPBE, tanda menjadi tulisan. */
+  function rapikanHalaman(page) {
+    var c = $('#app-container'), sl = $('.db-hello [data-salam]', c);
+    if (sl) {
+      var sd = $('.db-hello .per-sd', c), lb = $('.db-ringkas b', c), th = lb && /\d{4}$/.exec(lb.textContent.trim());
+      sl.closest('p').textContent = sd && th ? 'Data sampai' + sd.textContent.replace('s.d.', '') + ' ' + th[0] : lb ? 'Data ' + lb.textContent : 'Data terbaru';
+    }
+    $$('.db-rk-b', c).forEach(function (rk) {
+      var isi = function (n, k, v, em, ket) { return { n: +n.textContent, k: k.textContent, v: v.textContent, em: em ? em.outerHTML : '', ket: ket || '' }; };
+      var a = $$('.db-rk-p', rk).map(function (p) { return isi($('.db-rk-md', p), $('b', p), $('strong', p), $('em', p), $('small', p).firstChild.textContent.trim()); })
+        .concat($$('.db-rk-l li', rk).map(function (p) { return isi($('.db-rk-n', p), $('.db-rk-k', p), $('b', p), $('em', p)); })).sort(function (x, y) { return x.n - y.n; });
+      if (a.length) rk.innerHTML = '<ol class="pk-l">' + a.map(function (x) { return '<li' + (x.ket ? ' title="' + esc(x.ket) + '"' : '') + '><span class="n">' + x.n + '</span><span class="k">' + esc(x.k) + '</span><span class="t"><i style="width:' + Math.min(100, parseFloat(x.v.replace(/\./g, '').replace(',', '.')) || 0) + '%"></i></span><b>' + esc(x.v) + '</b>' + x.em + '</li>'; }).join('') + '</ol>';
+    });
+    var sp = $('#db-gr-spbe', c), kl = sp ? $$('.db-kl', sp) : [];
+    if (kl.length) {
+      var kini = $('.db-gr-bs [data-n]', sp), maks = parseFloat((/\/\s*(\d+)/.exec(sp.textContent) || [0, 5])[1]), lv = [];
+      kl.forEach(function (k, i) {   // tinggi batang = persen x 1,1; batang terakhir memakai angka asli
+        var v = i === kl.length - 1 && kini ? +kini.getAttribute('data-n') : k.getAttribute('height') / 110 * maks, t = k.nextElementSibling;
+        k.classList.toggle('kini', i === kl.length - 1); lv.push(v);
+        if (t && t.classList.contains('db-va')) { t.setAttribute('y', +t.getAttribute('y') + 6); t.textContent = v.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+      });
+      $('svg', sp).setAttribute('aria-label', 'Rata-rata level SPBE per triwulan: ' + lv.map(function (v) { return v.toLocaleString('id-ID', { maximumFractionDigits: 1 }); }).join(', ') + ' dari level ' + maks);
+    }
+    if (page === 'pengguna') $$('.tbl tbody tr', c).forEach(function (tr) {
+      $$('.chip', tr).forEach(function (x) { var t = x.textContent.trim(); if (t === 'Anda' || x.closest('button') || $('button', x)) return; x.classList.add('tanda-polos'); if (t === 'Aktif') x.classList.add('aktif'); if (t === 'Nonaktif') x.classList.add('redup'); });
+    });
+  }
   function injectPage(page, html, title, opts) {
     var keepY = opts && opts.keep ? window.scrollY : 0;
     tungguLepas(); AppState.tunggu = null;
@@ -932,7 +1023,8 @@
       var x = Math.round((new Date(el.getAttribute('data-cutoff') + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
       el.textContent = x > 0 ? 'Cut-off ' + x + ' hari lagi.' : x === 0 ? 'Cut-off hari ini.' : 'Cut-off sudah lewat.'; el.classList.toggle('dekat', x <= 7);
     });
-    $$('#app-container [data-salam]').forEach(function (el) { el.textContent = salamWaktu()[0]; });
+    rapikanHalaman(page);
+    if (!(opts && opts.keep)) halamanMuncul();
     var hj = $('#app-container .page-head .h1, #app-container .db-h1');
     judulAtas(page === 'review' || !hj || $('#app-container .crumb') ? title : hj.textContent);
     document.title = (title ? title + ' · ' : '') + (BRAND.full || BRAND.nama);
@@ -1201,8 +1293,7 @@
   function iaBuka() {
     IA = { rows: [] };
     openModal('Impor akun PIC', '<p class="muted sm" style="margin:0 0 12px">Unggah berkas <b>Akun PIC Tim Kerja.csv</b> dari tombol "Unduh Excel (CSV)" di Lembar Akun PIC. Kolom yang dibaca: Username, Nama (PIC), Bidang, Tim Kerja, Email, Telepon, Batasi indikator. Belum ada akun yang dibuat sebelum Anda menekan Buat.</p>' +
-      '<label class="ia-drop"><input type="file" id="ia-file" accept=".csv,text/csv" hidden><span class="ic" aria-hidden="true">upload_file</span><b>Pilih berkas CSV</b><span class="muted sm">atau seret ke sini</span></label><p class="form-msg" id="ia-msg" role="alert"></p>', true);
-    var m = $('#modal-root .modal'); if (m) m.style.maxWidth = '1040px';
+      '<label class="ia-drop"><input type="file" id="ia-file" accept=".csv,text/csv" hidden><span class="ic" aria-hidden="true">upload_file</span><b>Pilih berkas CSV</b><span class="muted sm">atau seret ke sini</span></label><p class="form-msg" id="ia-msg" role="alert"></p>', false, 'pl');
   }
   function iaBaca(file) {
     var fr = new FileReader();
@@ -1234,7 +1325,7 @@
           '<td><span class="ia-st ia-' + o.status + '">' + (o.status === 'e' ? 'Tidak bisa dibuat' : o.status === 'w' ? 'Perlu diatur' : 'Siap') + '</span>' + (o.pesan ? '<small class="muted blok">' + esc(o.pesan) + '</small>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="ia-aksi"><span class="muted sm" id="ia-ringkas"></span><span><button type="button" class="btn btn-ghost" data-act="close-modal">Batal</button> <button type="button" class="btn btn-primary" id="ia-buat" data-act="ia-buat">Buat akun</button></span></div><p class="form-msg" id="ia-msg" role="alert"></p>';
-    $('#modal-body').innerHTML = h; iaSinkron();
+    $('#modal-body').innerHTML = h; var m = $('#modal-root .modal'); if (m) m.style.maxWidth = '1040px'; iaSinkron();
   }
   function iaSinkron() {
     var dipakai = {}, n = 0;
@@ -1357,11 +1448,11 @@
   function openUserForm(d) {
     var tpl = $('#tpl-user-form'); if (!tpl) return;
     var edit = !!d.username;
-    openModal(edit ? 'Ubah Pengguna' : 'Tambah Pengguna', tpl.innerHTML);
+    openModal(edit ? 'Ubah Pengguna' : 'Tambah Pengguna', tpl.innerHTML, false, 'pl pl-langkah');
     var f = $('#form-user-modal'); if (!f) return;
     f.setAttribute('data-baru', edit ? '' : '1');
     var ps = f.elements.program;
-    f._prog = $$('option[data-bidang]', ps).map(function (o) { return { v: o.value, t: o.textContent, b: o.getAttribute('data-bidang') }; });
+    f._prog = $$('option[data-bidang]', ps).map(function (o) { return { v: o.value, t: o.textContent.replace(' (' + o.getAttribute('data-bidang') + ')', ''), b: o.getAttribute('data-bidang') }; });
     f._ikPilih = (d.indikator || []).slice();
     if (edit) {
       ['nama', 'username', 'role', 'bidang', 'email', 'telepon'].forEach(function (k) { if (f.elements[k]) f.elements[k].value = d[k] == null ? '' : d[k]; });
@@ -1375,7 +1466,82 @@
     show($('[data-sandi-ubah]', f), edit);
     syncUserForm(f, d.program || '');
     $$('input[name=ik]', f).forEach(function (c) { c.checked = f._ikPilih.indexOf(c.value) >= 0; });
-    syncIk(f);
+    susunLangkah(f, edit);
+    syncUserForm(f);
+  }
+  /* Isian dari server disusun menjadi tiga langkah. Langkah lain disembunyikan lewat CSS (bukan atribut hidden),
+     karena submitUserForm mengabaikan indikator yang berada di dalam elemen [hidden]. */
+  var LANGKAH = ['Identitas', 'Tugas', 'Akses'];
+  function susunLangkah(f, edit) {
+    var grid = $('.form-grid', f), el = f.elements, wrap = function (n) { return el[n].closest('.field'); };
+    var label = function (n, t) { $('label', wrap(n)).textContent = t; };
+    var bantu = function (n, t) { var x = document.createElement('span'); x.className = 'muted sm'; x.textContent = t; wrap(n).appendChild(x); return x; };
+    label('username', 'Nama pengguna'); bantu('username', 'Dipakai untuk masuk');
+    label('telepon', 'WhatsApp'); el.email.placeholder = el.telepon.placeholder = 'Boleh kosong';
+    label('program', 'Program');
+    var hp = $('.muted', wrap('program')); if (hp) hp.remove();
+    f._peran = {};
+    $$('option', el.role).forEach(function (o) { var p = o.textContent.split(' — '); f._peran[o.value] = { n: p[0], k: p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1) : '' }; o.textContent = p[0]; });
+    bantu('role', '').setAttribute('data-peran-info', '');
+    /* indikator: tertutup dulu */
+    var ik = $('[data-ik-wrap]', f), info = $('[data-ik-info]', ik), baris = document.createElement('div'), isi = document.createElement('div'), lb = $('label', ik), hi = $(':scope > .muted', ik);
+    if (hi) hi.remove();
+    baris.className = 'pl-ik'; isi.className = 'pl-ik-isi'; info.className = '';
+    lb.firstChild.textContent = 'Indikator'; baris.appendChild(info);
+    baris.insertAdjacentHTML('beforeend', '<button type="button" class="pl-tautan" data-act="ik-buka" aria-expanded="false">Pilih sendiri</button>');
+    var judul = document.createElement('span'); judul.className = 'pl-lbl'; judul.textContent = 'Indikator'; lb.replaceWith(judul);
+    isi.appendChild($('.ik-tools', ik)); isi.appendChild($('.ik-box', ik));
+    ik.appendChild(baris); ik.appendChild(isi);
+    /* sandi awal: dua pilihan; status: sakelar */
+    var ms = wrap('modeSandi'); ms.innerHTML = '<span class="pl-lbl">Kata sandi awal</span><div class="pl-dua" role="radiogroup" aria-label="Kata sandi awal"><label><input type="radio" name="modeSandi" value="otomatis" checked>Otomatis</label><label><input type="radio" name="modeSandi" value="manual">Tentukan sendiri</label></div><span class="muted sm" data-sandi-info>Sama dengan nama pengguna</span>';
+    var ak = el.aktif.value !== 'false', wa = wrap('aktif'); wa.innerHTML = '<label class="pl-sakelar"><span>Akun aktif</span><input type="checkbox" role="switch" name="aktif" value="' + ak + '"' + (ak ? ' checked' : '') + '></label>';
+    label('passwordUbah', 'Kata sandi baru'); el.passwordUbah.placeholder = 'Kosongkan jika tetap';
+    var ring = document.createElement('dl'); ring.className = 'pl-ring';
+    var isiL = [[wrap('nama'), wrap('username'), wrap('email'), wrap('telepon')], [wrap('role'), $('[data-bidang-wrap]', f), $('[data-program-wrap]', f), ik], [$('[data-sandi-baru]', f), $('[data-sandi-manual]', f), $('[data-sandi-ubah]', f), wa, ring]];
+    var nav = document.createElement('nav'); nav.className = 'pl-nav'; nav.setAttribute('aria-label', 'Langkah');
+    nav.innerHTML = LANGKAH.map(function (t, i) { return '<button type="button" data-act="langkah" data-n="' + (i + 1) + '">' + (i + 1) + '. ' + t + '</button>'; }).join('');
+    f.insertBefore(nav, grid);
+    isiL.forEach(function (a, i) { var s = document.createElement('div'); s.className = 'pl-l'; s.setAttribute('data-l', i + 1); a.forEach(function (x) { if (x) s.appendChild(x); }); f.insertBefore(s, grid); });
+    grid.remove();
+    var kaki = $('.form-actions', f); f.insertBefore($('.form-msg', f), kaki);
+    kaki.innerHTML = '<button type="button" class="btn btn-ghost pl-kiri" data-act="langkah" data-ke="-1">Kembali</button><button type="button" class="btn btn-ghost pl-batal" data-act="close-modal">Batal</button><button type="button" class="btn ' + (edit ? 'btn-ghost' : 'btn-primary') + ' pl-lanjut" data-act="langkah" data-ke="1">Lanjut</button><button type="submit" class="btn btn-primary pl-kirim">Simpan</button>';
+    f.classList.toggle('pl-ubah', !!edit);
+    ['input', 'change'].forEach(function (n) { f.addEventListener(n, function (ev) { if (ev.target.classList.contains('invalid')) { ev.target.classList.remove('invalid'); $('.form-msg', f).textContent = ''; } }); });
+    keLangkah(f, 1, true);
+  }
+  function keLangkah(f, n, diam) {
+    var lama = +f.getAttribute('data-langkah') || 0;
+    f.setAttribute('data-langkah', n);
+    $$('.pl-nav button', f).forEach(function (b, i) { b.classList.toggle('lalu', i + 1 < n); if (i + 1 === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    var s = $('.pl-l[data-l="' + n + '"]', f), kartu = f.closest('.modal'); if (kartu) kartu.scrollTop = 0;
+    if (n === 3) {
+      var el = f.elements, pic = el.role.value === 'pic', dipilih = $$('input[name=ik]:checked', f).length, pr = el.program, a = [['Nama', el.nama.value.trim()], ['Peran', f._peran[el.role.value].n]];
+      if (pic) a.push(['Bidang', el.bidang.value], ['Mengisi', dipilih ? dipilih + ' indikator' : pr.value ? pr.options[pr.selectedIndex].textContent : el.bidang.value ? 'Seluruh bidang' : '']);
+      $('.pl-ring', f).innerHTML = a.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1] || 'Belum diisi') + '</dd>'; }).join('');
+    }
+    if (diam) return;
+    if (gerakBoleh() && lama !== n) s.animate([{ opacity: 0, transform: 'translateX(' + (n > lama ? 16 : -16) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    var x = $$('input,select', s).filter(function (e) { return e.offsetParent; })[0]; if (x) x.focus({ preventScroll: true });
+  }
+  /* aturan isian per langkah: [isian, pesan, langkah] pertama yang salah, atau null */
+  function salahPengguna(f, sampai) {
+    var e = f.elements, baru = !!f.getAttribute('data-baru'), em = e.email.value.trim();
+    var a = [
+      [e.nama, !e.nama.value.trim(), 'Nama lengkap wajib diisi.', 1],
+      [e.username, !/^[a-z0-9._\-]{3,40}$/.test(e.username.value.trim().toLowerCase()), 'Nama pengguna 3–40 karakter: huruf kecil, angka, titik, atau strip.', 1],
+      [e.email, em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em), 'Format email tidak valid.', 1],
+      [e.bidang, e.role.value === 'pic' && !e.bidang.value, 'PIC wajib memilih bidang.', 2],
+      [e.password, baru && e.modeSandi.value === 'manual' && e.password.value.length < 8, 'Kata sandi minimal 8 karakter.', 3],
+      [e.passwordUbah, !baru && e.passwordUbah.value && e.passwordUbah.value.length < 8, 'Kata sandi baru minimal 8 karakter.', 3]];
+    return a.filter(function (x) { return x[1] && x[3] <= sampai; })[0] || null;
+  }
+  function periksaPengguna(f, sampai) {
+    var msg = $('.form-msg', f), x = salahPengguna(f, sampai);
+    msg.className = 'form-msg'; msg.textContent = '';
+    $$('.invalid', f).forEach(function (el) { el.classList.remove('invalid'); });
+    if (!x) return true;
+    if (+f.getAttribute('data-langkah') !== x[3]) keLangkah(f, x[3]);
+    x[0].classList.add('invalid'); msg.textContent = x[2]; x[0].focus(); return false;
   }
   /* daftar indikator yang diinput PIC: hanya indikator di bidang terpilih */
   function syncIk(f) {
@@ -1387,7 +1553,7 @@
       if (!cocok) c.checked = false; else if (c.checked) n++;
     });
     show($('[data-ik-wrap]', f), pic && !!bd);
-    var info = $('[data-ik-info]', f); if (info) info.textContent = n ? '· ' + n + ' dipilih' : '· belum dipilih (semua indikator cakupan)';
+    var info = $('[data-ik-info]', f); if (info) info.textContent = n ? n + ' dipilih' : f.elements.program.value ? 'Semua di program ini' : 'Semua di bidang ini';
     var bp = $('[data-ik-prog]', f); if (bp) bp.hidden = !f.elements.program.value;
   }
   /* batasi program/PIC form Tambah Indikator sesuai bidang */
@@ -1402,12 +1568,14 @@
   function syncUserForm(f, pilih) {
     var pic = f.elements.role.value === 'pic', baru = !!f.getAttribute('data-baru');
     var ps = f.elements.program, bd = f.elements.bidang.value, cur = pilih !== undefined ? pilih : ps.value;
-    ps.innerHTML = '<option value="">— Seluruh bidang (PIC Bidang) —</option>' + (f._prog || []).filter(function (o) { return o.b === bd; }).map(function (o) { return '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>'; }).join('');
+    ps.innerHTML = '<option value="">Seluruh bidang</option>' + (f._prog || []).filter(function (o) { return o.b === bd; }).map(function (o) { return '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>'; }).join('');
     ps.value = (f._prog || []).some(function (o) { return o.v === cur && o.b === bd; }) ? cur : '';
     show($('[data-program-wrap]', f), pic && !!bd);
     show($('[data-bidang-wrap]', f), pic);
     syncIk(f);
     show($('[data-sandi-manual]', f), baru && f.elements.modeSandi.value === 'manual');
+    var pi = $('[data-peran-info]', f); if (pi) pi.textContent = f._peran[f.elements.role.value].k;
+    show($('[data-sandi-info]', f), pic && f.elements.modeSandi.value === 'otomatis');
   }
   /* ---------- unduh berkas dari base64 ---------- */
   function unduhB64(nama, base64, mime) {
@@ -1426,7 +1594,6 @@
     var ini = String(u.nama || '?').trim().split(/\s+/).map(function (x) { return x.charAt(0); }).slice(0, besar ? 2 : 1).join('').toUpperCase();
     el.textContent = f ? '' : ini; el.style.backgroundImage = f ? 'url(' + f + ')' : ''; el.classList.toggle('av-foto', !!f);
   }
-  function salamWaktu() { var j = new Date().getHours(); return j >= 4 && j < 11 ? ['Selamat pagi', 'pagi'] : j >= 11 && j < 15 ? ['Selamat siang', 'siang'] : j >= 15 && j < 18 ? ['Selamat sore', 'sore'] : ['Selamat malam', 'malam']; }
   function namaDepan() { var n = String((AppState.user || {}).nama || '').replace(/^(dr|drg|ns|h|hj|ir)\.?\s+/i, '').trim(); return n.split(/\s+/)[0] || n; }
   /* ---------- Pasang aplikasi: ikon di desktop atau layar utama HP ---------- */
   var PASANG = null;   // tawaran pasang dari browser (Chrome / Edge); tidak ada bila sudah terpasang
@@ -1448,15 +1615,15 @@
     var sp = AppState.sapaan || {}, el = $('#profil-laci');
     if (!el) { document.body.insertAdjacentHTML('beforeend', '<div class="profil-tirai" data-act="profil-tutup"></div><aside class="profil-laci" id="profil-laci" role="dialog" aria-modal="true" aria-label="Profil Saya"></aside>'); el = $('#profil-laci'); }
     el.innerHTML = '<div class="pl-h"><b>Profil Saya</b><button type="button" class="pl-x" data-act="profil-tutup" aria-label="Tutup">✕</button></div><div class="pl-b">' +
-      '<div class="pl-sapa"><span class="pl-av-k av-fill" data-pav></span><div><b>' + esc(salamWaktu()[0] + ', ' + namaDepan()) + '!</b><small>' + esc(tglPanjang(new Date())) + '</small></div>' +
+      '<div class="pl-sapa"><span class="pl-av-k av-fill" data-pav></span><div><b>' + esc(namaDepan()) + '</b><small>' + esc(tglPanjang(new Date())) + '</small></div>' +
         ((sp.items || []).length ? '<div class="pl-chips">' + sp.items.map(function (x) { return '<span>' + x.n + ' ' + esc(x.t) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
-      '<label class="pl-ganti" title="Ganti foto"><input type="file" id="profil-file" accept="image/*" hidden><span class="pl-av av-fill" data-pav></span><span class="pl-kam" aria-hidden="true">📷</span><span class="sr">Ganti foto profil</span></label>' +
+      '<label class="pl-ganti" title="Ganti foto"><input type="file" id="profil-file" accept="image/*" hidden><span class="pl-av av-fill" data-pav></span><span class="pl-kam" aria-hidden="true"><span class="ic">photo_camera</span></span><span class="sr">Ganti foto profil</span></label>' +
       '<p class="pl-ket">Klik foto untuk mengganti' + (AppState.foto ? ' · <button type="button" class="pl-link" data-act="profil-hapus-foto">hapus foto</button>' : '') + '</p>' +
       '<div class="pl-f"><label class="md-lbl" for="profil-nama">Nama tampil</label><input class="md-inp" id="profil-nama" maxlength="60" value="' + esc(u.nama || '') + '"></div>' +
       '<div class="pl-f"><span class="md-lbl">Nama pengguna</span><div class="md-inp md-ro">' + esc(u.username) + '</div><small class="md-s2">Hanya admin yang bisa mengubah</small></div>' +
       '<div class="pl-f"><span class="md-lbl">Peran' + (sp.tim ? ' · Tim Kerja' : u.bidang ? ' · Bidang' : '') + '</span><div class="md-inp md-ro">' + esc((sp.jabatan || ROLE_LABEL[u.role] || u.role) + (sp.tim ? ' · ' + sp.tim.replace(/^Tim Kerja /, '') : u.bidang ? ' · ' + u.bidang : '')) + '</div></div>' +
       '<p class="form-msg" role="alert"></p><button type="button" class="md-btn md-btn-a pl-simpan" data-act="profil-simpan">Simpan</button>' +
-      '<div class="pl-menu"><button type="button" data-nav="pengaturan">🔑 Ubah kata sandi</button><button type="button" class="theme-btn" data-act="theme">🌓 Tema: <b class="theme-lbl"></b></button>' + (pasangCara() ? '<button type="button" data-act="pasang">⤓ Pasang aplikasi</button>' : '') + '<button type="button" data-act="logout">↩︎ Keluar</button></div></div>';
+      '<div class="pl-menu"><button type="button" data-nav="pengaturan"><span class="ic" aria-hidden="true">key</span>Ubah kata sandi</button><button type="button" class="theme-btn" data-act="theme"><span class="ic" aria-hidden="true">brightness_auto</span>Tema: <b class="theme-lbl"></b></button>' + (pasangCara() ? '<button type="button" data-act="pasang"><span class="ic" aria-hidden="true">download</span>Pasang aplikasi</button>' : '') + '<button type="button" data-act="logout"><span class="ic" aria-hidden="true">logout</span>Keluar</button></div></div>';
     $$('[data-pav]', el).forEach(function (a) { avatarIsi(a, true); });
     if (window.DkTheme) window.DkTheme.refresh();
     document.documentElement.classList.add('profil-buka'); el.classList.add('on');
@@ -1534,7 +1701,7 @@
     var q = MD.q.toLowerCase();
     var tampil = rows.filter(function (r) { return (!MD.f || r.status === MD.f) && (!q || (r.pemohon + ' ' + r.instansi + ' ' + r.keb + ' ' + r.id).toLowerCase().indexOf(q) >= 0); });
     var judulSub = mdAdm() ? (n.Baru ? n.Baru + ' permintaan baru menunggu diproses' : 'Semua permintaan sudah ditinjau') : 'Permintaan data yang pernah Anda ajukan';
-    var isi = '<div class="md-hd"><div><span class="md-cap">' + esc(judulSub) + '</span><h1 class="md-h1">Minta Data</h1></div><button type="button" class="md-btn md-btn-a" data-act="md-ajukan">＋ Ajukan permintaan</button></div>' +
+    var isi = '<div class="md-hd"><div><span class="md-cap">' + esc(judulSub) + '</span></div><button type="button" class="md-btn md-btn-a" data-act="md-ajukan">＋ Ajukan permintaan</button></div>' +
       '<section class="md-kartu"><div class="md-alat"><div class="md-tabs" role="group" aria-label="Saring status">' + tabs.map(function (t) {
         return '<button type="button" class="' + (MD.f === t[0] ? 'on' : '') + '" data-act="md-tab" data-v="' + t[0] + '">' + t[1] + '<b>' + n[t[0]] + '</b></button>'; }).join('') + '</div>' +
       '<input class="md-inp md-cari" type="search" placeholder="Cari nama, instansi, atau data" aria-label="Cari permintaan" value="' + esc(MD.q) + '"></div>';
@@ -2307,7 +2474,7 @@
       var angka = $$('[data-n]', el).map(function (x) { return { x: x, n: Number(x.getAttribute('data-n')), dp: Number(x.getAttribute('data-dp')), suf: x.getAttribute('data-suf') }; }), t0 = 0;
       requestAnimationFrame(function jalan(t) {
         if (!t0) t0 = t;
-        var p = Math.min(1, (t - t0) / 1500), e = 1 - Math.pow(1 - p, 3);
+        var p = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - p, 3);
         angka.forEach(function (a) { if (a.x.isConnected) a.x.textContent = (a.n * e).toLocaleString('id-ID', { minimumFractionDigits: a.dp, maximumFractionDigits: a.dp }) + a.suf; });
         if (p < 1) requestAnimationFrame(jalan);
       });
@@ -2627,7 +2794,7 @@
   function openProgramForm(d) {
     var tpl = $('#tpl-program-form'); if (!tpl) return;
     var edit = !!d.id;
-    openModal(edit ? 'Ubah Program' : 'Tambah Program', tpl.innerHTML);
+    openModal(edit ? 'Ubah Program' : 'Tambah Program', tpl.innerHTML, false, 'pl');
     var f = $('#form-program-modal'); if (!f) return;
     if (edit) {
       ['id', 'nama', 'bidang', 'sub'].forEach(function (k) { if (f.elements[k]) f.elements[k].value = d[k] == null ? '' : d[k]; });
@@ -2649,6 +2816,9 @@
   /* ---------- input target per periode (admin) ---------- */
 
   function submitUserForm(f) {
+    var ln = +f.getAttribute('data-langkah');
+    if (!periksaPengguna(f, f.getAttribute('data-baru') ? ln : 3)) return;
+    if (f.getAttribute('data-baru') && ln < 3) return keLangkah(f, ln + 1);   // Enter di langkah awal = Lanjut
     var msg = $('.form-msg', f), btn = $('button[type=submit]', f), baru = !!f.getAttribute('data-baru');
     var pic = f.elements.role.value === 'pic';
     var o = {
@@ -2658,15 +2828,6 @@
       password: baru ? f.elements.password.value : f.elements.passwordUbah.value
     };
     if (!baru) o.usernameLama = f.getAttribute('data-lama') || o.username;
-    msg.className = 'form-msg'; msg.textContent = '';
-    $$('.invalid', f).forEach(function (el) { el.classList.remove('invalid'); });
-    function bad(el, t) { if (el) el.classList.add('invalid'); msg.textContent = t; if (el) el.focus(); }
-    if (!o.nama) return bad(f.elements.nama, 'Nama lengkap wajib diisi.');
-    if (!/^[a-z0-9._\-]{3,40}$/.test(o.username)) return bad(f.elements.username, 'Nama pengguna 3–40 karakter: huruf kecil, angka, titik, atau strip.');
-    if (pic && !o.bidang) return bad(f.elements.bidang, 'PIC wajib memilih bidang.');
-    if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return bad(f.elements.email, 'Format email tidak valid.');
-    if (baru && o.modeSandi === 'manual' && o.password.length < 8) return bad(f.elements.password, 'Kata sandi minimal 8 karakter.');
-    if (!baru && o.password && o.password.length < 8) return bad(f.elements.passwordUbah, 'Kata sandi baru minimal 8 karakter.');
     btn.disabled = true; btn.textContent = 'Menyimpan…';
     api('apiSimpanUser', [o]).then(function (r) {
       reload();
@@ -2674,7 +2835,7 @@
       else if (baru) { showCredential(r, 'Pengguna berhasil dibuat'); }
       else if (r.diri) { closeModal(); forceLogout('Username Anda diganti menjadi ' + r.username + '. Silakan masuk lagi.'); }
       else { closeModal(); toast(r.diganti ? 'Username diganti menjadi ' + r.username + '. Pengguna masuk lagi dengan username baru.' : 'Perubahan disimpan.', 'ok'); }
-    }).catch(function (e) { if (e.handled) return; msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Simpan Pengguna'; });
+    }).catch(function (e) { if (e.handled) return; msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Simpan'; });
   }
   function showCredential(r, judul) {
     var teks = 'Akses ' + (AppState.cfg && AppState.cfg.namaDinas ? 'aplikasi ' + (BRAND.full || BRAND.nama) : 'aplikasi') + '\nNama pengguna: ' + r.username + (r.password ? '\nKata sandi sementara: ' + r.password : '') + '\nSegera ganti kata sandi di menu Pengaturan setelah masuk.';
@@ -2686,7 +2847,7 @@
       (r.password ? '<div><span class="muted sm">Kata sandi sementara</span><code>' + esc(r.password) + '</code></div>' : '') + '</div>' +
       (r.password ? '<p class="muted sm" style="margin-top:12px">Catat atau salin sekarang. Kata sandi ini <b>tidak akan ditampilkan lagi</b>. Minta pengguna menggantinya setelah masuk.</p>' : '') +
       '<div class="form-actions"><button class="btn btn-primary" type="button" data-act="copy-cred" data-text="' + encodeURIComponent(teks) + '"><span class="ic" aria-hidden="true">content_copy</span>Salin</button>' + wa +
-      '<button class="btn btn-ghost" type="button" data-act="close-modal">Selesai</button></div>');
+      '<button class="btn btn-ghost" type="button" data-act="close-modal">Selesai</button></div>', false, 'pl');
   }
   function copyText(t) {
     function fallback() {
@@ -2700,7 +2861,7 @@
     else fallback();
   }
   function confirmUser(judul, isi, act, username, label) {
-    openModal(judul, '<p>' + isi + '</p><div class="form-actions"><button class="btn btn-alert" type="button" data-act="' + act + '" data-username="' + esc(username) + '">' + esc(label) + '</button><button class="btn btn-ghost" type="button" data-act="close-modal">Batal</button></div>');
+    openModal(judul, '<p>' + isi + '</p><div class="form-actions"><button class="btn ' + (act === 'user-off-go' ? 'btn-danger' : 'btn-primary') + '" type="button" data-act="' + act + '" data-username="' + esc(username) + '">' + esc(label) + '</button><button class="btn btn-ghost" type="button" data-act="close-modal">Batal</button></div>', false, 'pl');
   }
   function doUserReset(username) {
     api('apiResetPassword', [username]).then(function (r) { showCredential(r, 'Kata sandi direset'); reload(); })
@@ -3631,6 +3792,7 @@
       case 'nav-induk': {
         var sub = $('.nav-subs', el.closest('.nav-grp')), bk = sub.hidden;
         sub.hidden = !bk; el.setAttribute('aria-expanded', String(bk));
+        if (bk) $$('.nav-sub', sub).forEach(function (x, i) { muncul(x, i * 22, -4); });
         break;
       }
       case 'tuju': tuju(el.dataset.hal, el.dataset.t, el.dataset.id); break;
@@ -3645,7 +3807,7 @@
       case 'tn-toggle': {
         var grp = el.closest('.tn-group'), menu = $('.tn-menu', grp), buka = menu.hidden;
         closeTopMenus(grp);
-        menu.hidden = !buka; el.setAttribute('aria-expanded', String(buka));
+        menu.hidden = !buka; el.setAttribute('aria-expanded', String(buka)); if (buka) muncul(menu, 0, -6);
         if (buka && ev && ev.detail === 0) { var f1 = $('.tn-sub', menu); if (f1) f1.focus(); }
         break;
       }
@@ -3691,6 +3853,8 @@
         api('apiHapusBuktiMonev', [el.getAttribute('data-id')]).then(function () { toast('Bukti dihapus.', 'ok'); reload(); })
           .catch(function (e) { if (!e.handled) toast(e.message, 'err'); el.disabled = false; });
       }); break;
+      case 'langkah': { var fl = el.closest('form'), ln = +fl.getAttribute('data-langkah'), ke = +el.getAttribute('data-n') || ln + (+el.getAttribute('data-ke')); if (ke === ln || (ke > ln && !periksaPengguna(fl, ke - 1))) break; periksaPengguna(fl, 0); keLangkah(fl, ke); break; }
+      case 'ik-buka': { var bk = el.closest('[data-ik-wrap]').classList.toggle('buka'); el.setAttribute('aria-expanded', String(bk)); el.textContent = bk ? 'Tutup daftar' : 'Pilih sendiri'; break; }
       case 'ik-all': case 'ik-none': { var fu = el.closest('form'); $$('.ik-item', fu).forEach(function (it) { if (!it.hidden) $('input', it).checked = act === 'ik-all'; }); syncIk(fu); break; }
       case 'ik-prog': { var fp = el.closest('form'), pv = fp.elements.program.value; $$('.ik-item', fp).forEach(function (it) { if (!it.hidden && it.getAttribute('data-program') === pv) $('input', it).checked = true; }); syncIk(fp); break; }
       case 'ind-baru-reset': { var fb = $('#form-ind-baru'); if (fb) { fb.reset(); fb._iaManual = false; syncIndBaru(fb); iaSync(fb); iaPanel(fb, 'id'); } break; }
@@ -3709,7 +3873,7 @@
         var bl = new Blob([csv], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'Kata sandi sementara PIC.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); break; }
       case 'ia-selesai': if (confirm('Tutup? Kata sandi sementara tidak bisa dilihat lagi setelah ini.')) closeModal(); break;
       case 'sandi-pic': openModal('Samakan sandi PIC', '<p>Kata sandi <b>' + esc(el.dataset.n) + ' akun PIC aktif</b> akan dibuat sama dengan nama penggunanya. PIC yang sudah mengganti kata sandinya sendiri juga ikut dikembalikan, dan yang sedang masuk harus masuk lagi.</p>' +
-        '<div class="form-actions"><button class="btn btn-alert" type="button" data-act="sandi-pic-go">Samakan sandi</button><button class="btn btn-ghost" type="button" data-act="close-modal">Batal</button></div>'); break;
+        '<div class="form-actions"><button class="btn btn-primary" type="button" data-act="sandi-pic-go">Samakan sandi</button><button class="btn btn-ghost" type="button" data-act="close-modal">Batal</button></div>', false, 'pl'); break;
       case 'sandi-pic-go': el.disabled = true; el.textContent = 'Memproses…';
         api('apiSamakanSandiPic').then(function (r) { closeModal(); toast(r.diubah ? r.diubah + ' akun PIC kini memakai nama pengguna sebagai kata sandi.' : 'Semua akun PIC sudah sama.', 'ok'); })
           .catch(function (e) { if (e.handled) return; closeModal(); toast(e.message); }); break;
@@ -3950,6 +4114,7 @@
     if (t.id === 'mvk-jenis' && t.form) { var fm = t.form; fm.elements.induk.innerHTML = mvkIndukOpsi(mvkMeta(), t.value, fm.elements.induk.value, fm.getAttribute('data-id')); return; }
     if (t.classList && (t.classList.contains('per-jn') || t.classList.contains('per-no'))) { perGanti(t); return; }
     if (t.form && t.form.getAttribute('id') === 'form-isian' && t.name === 'keterangan') { sinkIsian(t.form); return; }
+    if (t.form && t.form.id === 'form-user-modal' && t.name === 'aktif') { t.value = String(t.checked); return; }
     if (t.form && t.form.id === 'form-user-modal' && (t.name === 'role' || t.name === 'modeSandi' || t.name === 'bidang')) { syncUserForm(t.form); return; }
     if (t.form && t.form.getAttribute('id') === 'form-user-modal' && (t.name === 'ik' || t.name === 'program')) { syncIk(t.form); return; }
     if (t.form && t.form.classList.contains('ia-form')) { if (t.name === 'akumulasi') t.form._iaManual = true; if (t.form.id === 'form-ind-baru' && t.name === 'bidang') syncIndBaru(t.form); iaSync(t.form); return; }
